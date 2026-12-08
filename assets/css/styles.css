@@ -190,18 +190,11 @@ h1 span {
    -------------------------------------------------------------------------- */
 
 .filters {
-  position: sticky;
-  top: 0;
-  z-index: 25;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  margin: 24px -24px 20px;
-  padding: 14px 24px;
-  background: rgba(5, 5, 5, 0.88);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  margin: 24px 0 20px;
 }
 
 .filters input,
@@ -661,10 +654,10 @@ footer a {
 }
 
 /* Seção "sobre" */
-.about{margin:24px 0 8px;max-width:none;width:100%;text-align:left;padding:28px 28px;border-radius:22px;background:linear-gradient(135deg,rgba(167,139,250,.10),rgba(74,222,128,.06))}
+.about{margin:20px 0 4px;max-width:none;width:100%;text-align:left;padding:18px 22px;border-radius:22px;background:linear-gradient(135deg,rgba(167,139,250,.10),rgba(74,222,128,.06))}
 .about-eyebrow{margin:0 0 10px;font-size:var(--fs-xs);letter-spacing:.18em;text-transform:uppercase;color:var(--green)}
-.about h2{margin:0 0 14px;font-size:var(--fs-lg);line-height:1.25;background:var(--gradient);-webkit-background-clip:text;background-clip:text;color:transparent}
-.about p{margin:0 0 12px;color:#d4d4d8;line-height:1.7}
+.about h2{margin:0 0 8px;font-size:18px;line-height:1.25;background:var(--gradient);-webkit-background-clip:text;background-clip:text;color:transparent}
+.about p{margin:0 0 6px;color:#d4d4d8;font-size:14px;line-height:1.55}
 .about-sign{margin-bottom:0!important;color:var(--violet)!important;font-weight:600}
 
 /* Subgrupos de categoria dentro do filtro de ferramentas */
@@ -733,8 +726,7 @@ footer a {
 /* Mobile: filtros sticky mais compactos */
 @media (max-width: 640px) {
   .filters {
-    margin: 18px -16px 16px;
-    padding: 10px 16px;
+    margin: 18px 0 16px;
   }
 }
 
