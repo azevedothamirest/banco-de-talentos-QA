@@ -14,7 +14,10 @@
     <p>Carregando o banco de talentos...</p>
   </div>
 
-  <div class="counter" id="counter" aria-live="polite"></div>
+  <div class="counters">
+    <div class="counter" id="counter" aria-live="polite"></div>
+    <button type="button" class="counter anon" id="anonCounter"></button>
+  </div>
 
   <main class="wrap">
     <header>
@@ -35,6 +38,12 @@
 
       <select id="filterSeniority" aria-label="Senioridade"></select>
       <select id="filterModality" aria-label="Modalidade"></select>
+
+      <select id="filterProfile" aria-label="Perfil">
+        <option value="">Perfil: todos</option>
+        <option value="identificado">Só identificados</option>
+        <option value="anonimo">Só anônimos</option>
+      </select>
 
       <div class="multi" data-filter="regime">
         <button type="button" class="chip" aria-expanded="false">Regime</button>
@@ -71,6 +80,7 @@
     </section>
 
     <section class="grid" id="grid" aria-live="polite"></section>
+    <nav class="pager" id="pager" aria-label="Paginação" hidden></nav>
 
     <footer>
       Participação voluntária. Ninguém deve cobrar nada para entrar no banco de talentos.
@@ -78,6 +88,18 @@
       <a href="mailto:azevedothamirest@gmail.com">azevedothamirest@gmail.com</a>.
     </footer>
   </main>
+
+  <div class="modal" id="anonModal" hidden role="dialog" aria-modal="true" aria-labelledby="anonTitle">
+    <div class="modal-box">
+      <h2 id="anonTitle">Seu perfil está anônimo?</h2>
+      <p>Perfis anônimos aparecem sem nome e sem LinkedIn, porque a pessoa escolheu não se identificar no formulário.</p>
+      <p>Se você é essa pessoa e quer aparecer para os recrutadores com nome e LinkedIn, preencha o formulário de novo e autorize a exibição dos seus dados.</p>
+      <div class="modal-actions">
+        <button type="button" class="ghost" id="anonClose">Fechar</button>
+        <a class="primary" id="anonForm" href="#" target="_blank" rel="noopener">Preencher o formulário</a>
+      </div>
+    </div>
+  </div>
 
   <script src="assets/js/app.js" type="module"></script>
 </body>

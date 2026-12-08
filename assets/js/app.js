@@ -9,13 +9,18 @@ const CONFIG = {
   // Link CSV da aba "vitrine" publicada na web. Não use o link de edição da planilha.
   sheetCsvUrl:
     "https://docs.google.com/spreadsheets/d/e/2PACX-1vSgom5x2WUIPpnKSVvnBsljTxGfmRgnA5-5cSN1bXQQGsbMiQYY4di3xkRilN5tj06Pvd06zFxgcbuw/pub?gid=834861503&single=true&output=csv",
+  // Formulário usado para entrar (ou se identificar) no banco.
+  formUrl:
+    "https://docs.google.com/forms/d/e/1FAIpQLSdra2ouS61MWCwPGPlibB6p8Cu6A2oYqb0AqBJuRSpGdxfEKQ/viewform",
   // Tempo mínimo da tela de carregamento, em milissegundos.
   minLoaderMs: 3000,
+  // Perfis por página.
+  perPage: 10,
 };
 
 // Dados de exemplo, usados só se a planilha não carregar.
 const SAMPLE_PEOPLE = [
-  { nome: "Exemplo A", linkedin: "", sen: "Sênior", anos: "Mais de 8 anos", tipos: "Testes manuais, Automação de API", ferr: "Cypress, Postman, TestRail", mod: "Remoto", reg: "CLT", ing: "Avançado", esp: "Básico", disp: "Imediata" },
+  { nome: "Exemplo A", linkedin: "", sen: "Sênior", anos: "Mais de 8 anos", tipos: "Testes manuais, Automação de API", ferr: "Cypress, Postman, TestRail", mod: "Remoto", reg: "Ambos", ing: "Avançado", esp: "Básico", disp: "Imediata" },
   { nome: "Anônimo", linkedin: "", sen: "Júnior", anos: "De 1 a 3 anos", tipos: "Testes manuais, Performance", ferr: "Jira, JMeter", mod: "Híbrido", reg: "PJ", ing: "Intermediário", esp: "Básico", disp: "Em 30 dias" },
   { nome: "Exemplo B", linkedin: "", sen: "Pleno", anos: "De 3 a 5 anos", tipos: "Automação de UI, Testes de API", ferr: "Playwright, GitHub Actions", mod: "Remoto", reg: "PJ", ing: "Avançado", esp: "Intermediário", disp: "Imediata" },
   { nome: "Anônimo", linkedin: "", sen: "Pleno", anos: "De 3 a 5 anos", tipos: "Automação de UI, Segurança", ferr: "Selenium, azure devops", mod: "Presencial", reg: "CLT", ing: "Intermediário", esp: "Básico", disp: "Em 15 dias" },
@@ -28,12 +33,18 @@ const $ = (id) => document.getElementById(id);
 const els = {
   loader: $("loader"),
   counter: $("counter"),
+  anonCounter: $("anonCounter"),
   resultCount: $("resultCount"),
   demoNotice: $("demoNotice"),
   grid: $("grid"),
+  pager: $("pager"),
   search: $("search"),
   seniority: $("filterSeniority"),
   modality: $("filterModality"),
+  profile: $("filterProfile"),
+  modal: $("anonModal"),
+  modalClose: $("anonClose"),
+  modalForm: $("anonForm"),
 };
 
 // ---------- Utilidades ------------------------------------------------------
@@ -230,19 +241,38 @@ function createMultiFilter(root, label, valuesOf) {
     matches,
     refresh() { renderOptions(); updateButton(); },
     onChange(fn) { onChange = fn; },
+    key() { return [...selected].sort().join("|"); },
   };
 }
 
 // ---------- Regras de valor por filtro --------------------------------------
 
-// Regime: quem aceita "ambos", "todos" ou "qualquer" entra nas duas opções.
-function regimeValues(person) {
+/** Lê o regime: "ambos", "todos" ou "qualquer" contam como CLT e PJ. */
+function regimeOf(person) {
   const text = person.reg.toLowerCase();
-  const any = /ambos|todos|qualquer|indiferente/.test(text);
+  const all = /ambos|todos|qualquer|indiferente/.test(text);
+  const clt = all || /clt/.test(text);
+  const pj = all || /\bpj\b/.test(text);
+  return { clt, pj, both: clt && pj };
+}
+
+// Regime nos filtros: CLT, PJ e CLT/PJ. Quem aceita os dois entra nas três opções.
+function regimeValues(person) {
+  const r = regimeOf(person);
   const values = [];
-  if (any || /clt/.test(text)) values.push("CLT");
-  if (any || /\bpj\b/.test(text)) values.push("PJ");
+  if (r.clt) values.push("CLT");
+  if (r.pj) values.push("PJ");
+  if (r.both) values.push("CLT/PJ");
   return values;
+}
+
+// Regime exibido no card.
+function regimeLabel(person) {
+  const r = regimeOf(person);
+  if (r.both) return "CLT/PJ";
+  if (r.clt) return "CLT";
+  if (r.pj) return "PJ";
+  return person.reg;
 }
 
 // Ferramentas: separa por vírgula, ponto e vírgula, barra vertical ou quebra de linha.
@@ -258,7 +288,7 @@ function languageValues(person) {
   ].filter(Boolean);
 }
 
-// ---------- Estado e renderização -------------------------------------------
+// ---------- Estado ----------------------------------------------------------
 
 const filters = {
   regime: createMultiFilter(document.querySelector('[data-filter="regime"]'), "Regime", regimeValues),
@@ -267,10 +297,20 @@ const filters = {
 };
 
 let people = [];
+let page = 1;
+let lastSignature = "";
+
+// ---------- Filtragem e ordenação -------------------------------------------
 
 function matchesSearch(person, term) {
   if (!term) return true;
   return Object.values(person).join(" ").toLowerCase().includes(term);
+}
+
+function matchesProfile(person) {
+  const choice = els.profile.value;
+  if (!choice) return true;
+  return (choice === "anonimo") === isAnonymous(person);
 }
 
 function visiblePeople() {
@@ -279,6 +319,7 @@ function visiblePeople() {
     (p) =>
       (!els.seniority.value || p.sen === els.seniority.value) &&
       (!els.modality.value || p.mod === els.modality.value) &&
+      matchesProfile(p) &&
       filters.regime.matches(p) &&
       filters.tools.matches(p) &&
       filters.languages.matches(p) &&
@@ -286,21 +327,47 @@ function visiblePeople() {
   );
 }
 
+/** Perfis identificados primeiro; anônimos sempre no final. A ordem original é mantida em cada grupo. */
+function orderedPeople(list) {
+  return [...list.filter((p) => !isAnonymous(p)), ...list.filter(isAnonymous)];
+}
+
+/** Muda a página para 1 sempre que um filtro muda. */
+function currentSignature() {
+  return [
+    els.search.value.trim().toLowerCase(),
+    els.seniority.value,
+    els.modality.value,
+    els.profile.value,
+    filters.regime.key(),
+    filters.tools.key(),
+    filters.languages.key(),
+  ].join("#");
+}
+
+// ---------- Renderização ----------------------------------------------------
+
 function renderCard(person) {
   const anonymous = isAnonymous(person);
-  const card = el("article", "card");
+  const card = el("article", anonymous ? "card anon-card" : "card");
+  if (anonymous) card.addEventListener("click", openModal);
 
   const top = el("div", "card-top");
-  top.append(
-    el("div", `avatar${anonymous ? " anon" : ""}`, anonymous ? "?" : person.nome.trim()[0].toUpperCase()),
+  top.appendChild(
+    el("div", anonymous ? "avatar anon" : "avatar", anonymous ? "?" : person.nome.trim()[0].toUpperCase())
   );
   const who = el("div");
-  who.append(el("div", "name", anonymous ? "Anônimo" : person.nome), el("div", "seniority", person.sen || "—"));
+  who.append(
+    el("div", "name", anonymous ? "Anônimo" : person.nome),
+    el("div", "seniority", person.sen || "—")
+  );
   top.appendChild(who);
   card.appendChild(top);
 
   const tags = el("div", "tags");
-  [person.mod, person.reg, person.disp].filter(Boolean).forEach((t) => tags.appendChild(el("span", "tag", t)));
+  [person.mod, regimeLabel(person), person.disp]
+    .filter(Boolean)
+    .forEach((t) => tags.appendChild(el("span", "tag", t)));
   card.appendChild(tags);
 
   const addRow = (label, value) => {
@@ -320,23 +387,71 @@ function renderCard(person) {
     link.href = person.linkedin;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
+    link.addEventListener("click", (e) => e.stopPropagation());
     card.appendChild(link);
   }
 
   return card;
 }
 
+function renderPager(pages) {
+  els.pager.replaceChildren();
+  els.pager.hidden = pages <= 1;
+  if (pages <= 1) return;
+
+  const go = (n) => {
+    page = n;
+    render();
+    els.grid.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const prev = el("button", null, "← Anterior");
+  prev.type = "button";
+  prev.disabled = page <= 1;
+  prev.addEventListener("click", () => go(page - 1));
+
+  const next = el("button", null, "Próxima →");
+  next.type = "button";
+  next.disabled = page >= pages;
+  next.addEventListener("click", () => go(page + 1));
+
+  els.pager.append(prev, el("span", null, `Página ${page} de ${pages}`), next);
+}
+
 function render() {
-  const list = visiblePeople();
+  const signature = currentSignature();
+  if (signature !== lastSignature) {
+    page = 1;
+    lastSignature = signature;
+  }
+
+  const ordered = orderedPeople(visiblePeople());
+  const pages = Math.max(1, Math.ceil(ordered.length / CONFIG.perPage));
+  page = Math.min(page, pages);
+  const slice = ordered.slice((page - 1) * CONFIG.perPage, page * CONFIG.perPage);
+
+  els.resultCount.textContent = `${ordered.length} ${plural(ordered.length, "perfil", "perfis")} na vitrine`;
   els.grid.replaceChildren();
 
-  els.resultCount.textContent = `${list.length} ${plural(list.length, "perfil", "perfis")} na vitrine`;
-
-  if (!list.length) {
+  if (!ordered.length) {
     els.grid.appendChild(el("div", "empty", "Nenhum perfil com esses filtros."));
-    return;
+  } else {
+    slice.forEach((p) => els.grid.appendChild(renderCard(p)));
   }
-  list.forEach((p) => els.grid.appendChild(renderCard(p)));
+  renderPager(pages);
+}
+
+function renderCounters() {
+  const anonymousCount = people.filter(isAnonymous).length;
+
+  els.counter.replaceChildren(
+    el("b", null, String(people.length)),
+    document.createTextNode(` ${plural(people.length, "QA na lista", "QAs na lista")}`)
+  );
+  els.anonCounter.replaceChildren(
+    el("b", null, String(anonymousCount)),
+    document.createTextNode(` ${plural(anonymousCount, "anônimo", "anônimos")}`)
+  );
 }
 
 function fillSelect(select, label, values) {
@@ -351,9 +466,17 @@ function fillSelect(select, label, values) {
   });
 }
 
-function updateCounter() {
-  els.counter.replaceChildren(el("b", null, String(people.length)), document.createTextNode(` ${plural(people.length, "QA na lista", "QAs na lista")}`));
+// ---------- Modal de perfil anônimo -----------------------------------------
+
+function openModal() {
+  els.modal.hidden = false;
 }
+
+function closeModal() {
+  els.modal.hidden = true;
+}
+
+// ---------- Inicialização ---------------------------------------------------
 
 function setup(data, isDemo) {
   people = data;
@@ -370,13 +493,22 @@ function setup(data, isDemo) {
   els.search.addEventListener("input", render);
   els.seniority.addEventListener("change", render);
   els.modality.addEventListener("change", render);
+  els.profile.addEventListener("change", render);
+
+  els.anonCounter.addEventListener("click", openModal);
+  els.modalClose.addEventListener("click", closeModal);
+  els.modalForm.href = CONFIG.formUrl;
+  els.modal.addEventListener("click", (e) => {
+    if (e.target === els.modal) closeModal();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeModal();
+  });
 
   els.demoNotice.hidden = !isDemo;
-  updateCounter();
+  renderCounters();
   render();
 }
-
-// ---------- Inicialização ---------------------------------------------------
 
 async function loadPeople() {
   try {
