@@ -94,7 +94,7 @@ select {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin: 4px 0 28px;
+  margin: 22px 0 28px;
 }
 
 .counter {
