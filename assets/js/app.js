@@ -917,6 +917,7 @@ function setup(all, isDemo) {
     setFilters(filtersPop.hidden);
   });
   filtersPop.addEventListener("click", (e) => e.stopPropagation());
+  document.getElementById("filtersApply").addEventListener("click", () => setFilters(false));
   document.addEventListener("click", () => setFilters(false));
 
   els.demoNotice.hidden = !isDemo;
