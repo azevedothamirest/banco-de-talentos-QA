@@ -34,7 +34,7 @@ const els = {
   loader: $("loader"),
   counter: $("counter"),
   anonCounter: $("anonCounter"),
-  resultCount: $("resultCount"),
+  resultCount: $("filterCount"),
   demoNotice: $("demoNotice"),
   grid: $("grid"),
   pager: $("pager"),
@@ -97,7 +97,7 @@ function toPeople(text) {
     .filter((r) => r.some((c) => c.trim()))
     .map((r) => ({
       nome: r[0] || "",
-      linkedin: r[1] || "",
+      linkedin: normalizeLinkedIn(r[1]),
       sen: r[2] || "",
       anos: r[3] || "",
       tipos: r[4] || "",
@@ -108,6 +108,21 @@ function toPeople(text) {
       esp: r[9] || "",
       disp: r[10] || "",
     }));
+}
+
+/** Aceita o LinkedIn em qualquer formato comum e devolve o link completo. */
+function normalizeLinkedIn(raw) {
+  let v = (raw || "").trim().replace(/\s+/g, "");
+  if (!v) return "";
+  if (/^https?:\/\//i.test(v)) return v;
+  if (/linkedin\.com/i.test(v)) return "https://" + v.replace(/^\/+/, "");
+  v = v
+    .replace(/^\/+/, "")
+    .replace(/^in\//i, "")
+    .replace(/^@/, "")
+    .replace(/\/+$/, "")
+    .split(/[?#]/)[0];
+  return v ? `https://www.linkedin.com/in/${v}` : "";
 }
 
 /** Cria um elemento com classe e texto, sem usar innerHTML (evita injeção de HTML). */
@@ -241,6 +256,12 @@ function createMultiFilter(root, label, valuesOf) {
     matches,
     refresh() { renderOptions(); updateButton(); },
     onChange(fn) { onChange = fn; },
+    isActive() { return selected.size > 0; },
+    clear() {
+      selected.clear();
+      renderOptions();
+      updateButton();
+    },
     key() { return [...selected].sort().join("|"); },
   };
 }
@@ -370,6 +391,15 @@ function renderCard(person) {
     .forEach((t) => tags.appendChild(el("span", "tag", t)));
   card.appendChild(tags);
 
+  if (anonymous) {
+    const note = el("div", "anon-note");
+    note.append(
+      el("b", null, "Perfil anônimo"),
+      el("span", null, "Quer aparecer para os recrutadores com nome e LinkedIn? Clique para ver como.")
+    );
+    card.appendChild(note);
+  }
+
   const addRow = (label, value) => {
     if (!value) return;
     const row = el("div", "row");
@@ -392,6 +422,27 @@ function renderCard(person) {
   }
 
   return card;
+}
+
+/** Arte exibida quando nenhum perfil bate com os filtros. */
+function emptyArt() {
+  const box = el("div", "empty-art");
+  box.appendChild(el("div", "empty-orb", "?"));
+  box.appendChild(el("h3", null, "NENHUM QA ENCONTRADO"));
+  box.appendChild(el("p", null, "Tente remover algum filtro para ver mais perfis."));
+
+  const clearAll = el("button", "empty-clear", "Limpar filtros");
+  clearAll.type = "button";
+  clearAll.addEventListener("click", () => {
+    els.search.value = "";
+    els.seniority.value = "";
+    els.modality.value = "";
+    els.profile.value = "";
+    Object.values(filters).forEach((f) => f.clear());
+    render();
+  });
+  box.appendChild(clearAll);
+  return box;
 }
 
 function renderPager(pages) {
@@ -430,11 +481,16 @@ function render() {
   page = Math.min(page, pages);
   const slice = ordered.slice((page - 1) * CONFIG.perPage, page * CONFIG.perPage);
 
-  els.resultCount.textContent = `${ordered.length} ${plural(ordered.length, "perfil", "perfis")} na vitrine`;
+  const active =
+    Boolean(els.search.value.trim() || els.seniority.value || els.modality.value || els.profile.value) ||
+    Object.values(filters).some((f) => f.isActive());
+  els.resultCount.textContent = active
+    ? `${ordered.length} ${plural(ordered.length, "encontrado", "encontrados")} com os filtros selecionados`
+    : `${ordered.length} ${plural(ordered.length, "perfil", "perfis")} na vitrine`;
   els.grid.replaceChildren();
 
   if (!ordered.length) {
-    els.grid.appendChild(el("div", "empty", "Nenhum perfil com esses filtros."));
+    els.grid.appendChild(emptyArt());
   } else {
     slice.forEach((p) => els.grid.appendChild(renderCard(p)));
   }
@@ -478,8 +534,11 @@ function closeModal() {
 
 // ---------- Inicialização ---------------------------------------------------
 
-function setup(data, isDemo) {
-  people = data;
+function setup(all, isDemo) {
+  // Perfis anônimos ficam fora da vitrine pública; continuam na planilha.
+  people = all.filter((p) => !isAnonymous(p));
+  els.anonCounter.hidden = true;
+  els.profile.hidden = true;
 
   fillSelect(els.seniority, "Senioridade", people.map((p) => p.sen));
   fillSelect(els.modality, "Modalidade", people.map((p) => p.mod));
