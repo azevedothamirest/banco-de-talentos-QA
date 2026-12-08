@@ -417,8 +417,18 @@ function visiblePeople() {
 /** Com vaga analisada, mostra só quem tem pelo menos 50% das ferramentas da vaga. */
 const MIN_ADERENCIA = 0.5;
 
+/** Distância entre duas senioridades na escala (0 = igual, 1 = vizinha); null se não reconhecer. */
+function senDistance(a, b) {
+  const i = SEN_ORDER.indexOf(normalizeText(a || ""));
+  const j = SEN_ORDER.indexOf(normalizeText(b || ""));
+  return i < 0 || j < 0 ? null : Math.abs(i - j);
+}
+
+/** Passa se atinge o mínimo de ferramentas e, quando a vaga define senioridade, se for a mesma ou vizinha. */
 function vagaPasses(p) {
-  return vaga.tools.size > 0 && vagaHits(p).length / vaga.tools.size >= MIN_ADERENCIA;
+  if (!vaga.tools.size || vagaHits(p).length / vaga.tools.size < MIN_ADERENCIA) return false;
+  const d = vaga.sen ? senDistance(p.sen, vaga.sen) : null;
+  return d === null || d <= 1;
 }
 
 function matchesMinAderencia(p) {
