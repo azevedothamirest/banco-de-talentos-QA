@@ -414,11 +414,13 @@ function visiblePeople() {
   );
 }
 
-/** Com vaga analisada, mostra só quem tem pelo menos a porcentagem escolhida das ferramentas da vaga. */
+/** Com vaga analisada, mostra só quem tem pelo menos 50% das ferramentas da vaga. */
+const MIN_ADERENCIA = 0.5;
+
 function matchesMinAderencia(p) {
-  const min = Number(document.getElementById("vagaMin").value);
-  if (!vaga || !min || !vaga.tools.size) return true;
-  return vagaHits(p).length / vaga.tools.size >= min;
+  if (!vaga) return true;
+  if (!vaga.tools.size) return false;
+  return vagaHits(p).length / vaga.tools.size >= MIN_ADERENCIA;
 }
 
 /** Perfis identificados primeiro; anônimos sempre no final. A ordem original é mantida em cada grupo. */
@@ -512,7 +514,6 @@ function clearVaga() {
   document.getElementById("vagaText").value = "";
   document.getElementById("vagaStatus").hidden = true;
   document.getElementById("vagaMinWrap").hidden = true;
-  document.getElementById("vagaMin").value = "0";
   els.sort.value = "primeiro";
   render();
 }
@@ -825,7 +826,6 @@ function setup(all, isDemo) {
   document.getElementById("shortCopy").addEventListener("click", copyShortlist);
   document.getElementById("vagaRun").addEventListener("click", runVaga);
   document.getElementById("vagaClear").addEventListener("click", clearVaga);
-  document.getElementById("vagaMin").addEventListener("change", render);
   document.getElementById("shortClear").addEventListener("click", () => {
     shortlist.clear();
     updateShortlist();
