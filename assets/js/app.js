@@ -548,6 +548,11 @@ function currentSignature() {
 
 // ---------- Renderização ----------------------------------------------------
 
+/** Disponibilidade exibida em caixa alta quando começa com "imediat". */
+function dispLabel(d) {
+  return /^imediat/i.test(d || "") ? "IMEDIATO" : d;
+}
+
 /** Avatar com um tom discreto, sempre o mesmo para a mesma pessoa. */
 function avatarNode(person, anonymous) {
   const node = el("div", anonymous ? "avatar anon" : "avatar", anonymous ? "?" : person.nome.trim()[0].toUpperCase());
@@ -613,7 +618,7 @@ function renderCard(person) {
   }
 
   const tags = el("div", "tags");
-  [person.mod, regimeLabel(person), person.disp]
+  [person.mod, regimeLabel(person), dispLabel(person.disp)]
     .filter(Boolean)
     .forEach((t) => {
       const tag = el("span", "tag", t);
