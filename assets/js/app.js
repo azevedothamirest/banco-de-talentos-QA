@@ -235,6 +235,8 @@ function createMultiFilter(root, label, valuesOf) {
   button.addEventListener("click", (e) => {
     e.stopPropagation();
     const open = panel.hidden;
+    // Fecha os outros painéis: só um filtro fica aberto por vez.
+    document.querySelectorAll(".panel").forEach((other) => (other.hidden = true));
     panel.hidden = !open;
     button.setAttribute("aria-expanded", String(open));
   });
