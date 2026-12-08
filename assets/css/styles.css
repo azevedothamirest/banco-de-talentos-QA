@@ -888,3 +888,23 @@ body::before {
   line-height: 1.4;
 }
 .aderencia b { color: var(--green); font-weight: 800; }
+
+.vaga-min {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--soft);
+  font-size: var(--fs-sm);
+}
+.vaga-min[hidden] { display: none; }
+.vaga-min select {
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--radius-pill);
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+}

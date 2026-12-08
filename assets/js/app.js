@@ -409,8 +409,16 @@ function visiblePeople() {
       filters.regime.matches(p) &&
       filters.tools.matches(p) &&
       filters.languages.matches(p) &&
-      matchesSearch(p, term)
+      matchesSearch(p, term) &&
+      matchesMinAderencia(p)
   );
+}
+
+/** Com vaga analisada, mostra só quem tem pelo menos a porcentagem escolhida das ferramentas da vaga. */
+function matchesMinAderencia(p) {
+  const min = Number(document.getElementById("vagaMin").value);
+  if (!vaga || !min || !vaga.tools.size) return true;
+  return vagaHits(p).length / vaga.tools.size >= min;
 }
 
 /** Perfis identificados primeiro; anônimos sempre no final. A ordem original é mantida em cada grupo. */
@@ -490,6 +498,7 @@ function runVaga() {
   const status = document.getElementById("vagaStatus");
   const modNames = vaga.mods.map((k) => vaga.modLabels[k]).join(" / ");
   status.hidden = false;
+  document.getElementById("vagaMinWrap").hidden = false;
   status.textContent =
     `Vaga analisada: ${vaga.tools.size} ${plural(vaga.tools.size, "ferramenta", "ferramentas")}` +
     (vaga.sen ? `, ${vaga.sen}` : "") +
@@ -502,6 +511,8 @@ function clearVaga() {
   vaga = null;
   document.getElementById("vagaText").value = "";
   document.getElementById("vagaStatus").hidden = true;
+  document.getElementById("vagaMinWrap").hidden = true;
+  document.getElementById("vagaMin").value = "0";
   els.sort.value = "primeiro";
   render();
 }
@@ -809,6 +820,7 @@ function setup(all, isDemo) {
   document.getElementById("shortCopy").addEventListener("click", copyShortlist);
   document.getElementById("vagaRun").addEventListener("click", runVaga);
   document.getElementById("vagaClear").addEventListener("click", clearVaga);
+  document.getElementById("vagaMin").addEventListener("change", render);
   document.getElementById("shortClear").addEventListener("click", () => {
     shortlist.clear();
     updateShortlist();
