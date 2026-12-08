@@ -195,11 +195,16 @@ h1 span {
   align-items: center;
   gap: 8px;
   margin: 24px 0 20px;
+  overflow-x: auto;
 }
 
 /* Desktop: todos os filtros na mesma linha */
 .filters > * {
   flex: 0 0 auto;
+}
+
+.filters select {
+  max-width: 170px;
 }
 
 .filters input,
@@ -216,8 +221,8 @@ h1 span {
 }
 
 .filters input[type="search"] {
-  flex: 1 1 160px;
-  width: 0;
+  flex: 1 1 170px;
+  min-width: 170px;
 }
 
 .filters input:focus,
