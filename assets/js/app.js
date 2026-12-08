@@ -98,7 +98,6 @@ function toPeople(text) {
     .filter((r) => r.some((c) => c.trim()))
     .map((r, ordem) => ({
       ordem,
-      certs: r[12] || "",
       nome: r[0] || "",
       linkedin: normalizeProfile(r[1]),
       sen: r[2] || "",
@@ -601,7 +600,6 @@ function renderCard(person) {
   addRow("Ferramentas", person.ferr);
   addRow("Inglês", person.ing);
   addRow("Espanhol", person.esp);
-  addRow("Certificações", person.certs);
 
   // Rodapé do card: botão na mesma altura em todos os cards.
   const actions = el("div", "actions");
