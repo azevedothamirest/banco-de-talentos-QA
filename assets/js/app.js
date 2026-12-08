@@ -374,12 +374,24 @@ function languageValues(person) {
   ].filter(Boolean);
 }
 
+// Tipos de teste: separa por vírgula, como as ferramentas.
+function testValues(person) {
+  return (person.tipos || "").split(/[,;|\n]+/).map((s) => s.trim()).filter(Boolean);
+}
+
+// Experiência: o próprio texto da planilha ("De 1 a 3 anos", "Mais de 8 anos").
+function experienceValues(person) {
+  return person.anos ? [person.anos.trim()] : [];
+}
+
 // ---------- Estado ----------------------------------------------------------
 
 const filters = {
   regime: createMultiFilter(document.querySelector('[data-filter="regime"]'), "Regime", regimeValues),
   tools: createMultiFilter(document.querySelector('[data-filter="tools"]'), "Ferramentas", toolValues, toolGroup, TOOL_GROUP_ORDER),
   languages: createMultiFilter(document.querySelector('[data-filter="languages"]'), "Idiomas", languageValues),
+  tests: createMultiFilter(document.querySelector('[data-filter="tests"]'), "Tipos de teste", testValues),
+  experience: createMultiFilter(document.querySelector('[data-filter="experience"]'), "Experiência", experienceValues),
 };
 
 let people = [];
@@ -409,6 +421,8 @@ function visiblePeople() {
       filters.regime.matches(p) &&
       filters.tools.matches(p) &&
       filters.languages.matches(p) &&
+      filters.tests.matches(p) &&
+      filters.experience.matches(p) &&
       matchesSearch(p, term) &&
       matchesMinAderencia(p)
   );
@@ -583,6 +597,8 @@ function currentSignature() {
     els.profile.value,
     els.sort.value,
     filters.regime.key(),
+    filters.tests.key(),
+    filters.experience.key(),
     filters.tools.key(),
     filters.languages.key(),
   ].join("#");
