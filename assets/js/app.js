@@ -432,7 +432,9 @@ function vagaPasses(p) {
 }
 
 function matchesMinAderencia(p) {
-  if (!vaga || vaga.fallback) return true;
+  if (!vaga) return true;
+  // Se ninguém chega a 50%, mostra só quem tem pelo menos uma ferramenta da vaga.
+  if (vaga.fallback) return vagaHits(p).length > 0;
   return vagaPasses(p);
 }
 
@@ -451,6 +453,12 @@ function normalizeText(s) {
 
 function escapeRegex(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** Chave da ferramenta na vaga: Git e GitHub contam como uma ferramenta só. */
+function toolCanon(v) {
+  const k = keyOf(v);
+  return k === "github" ? "git" : k;
 }
 
 const SEN_ORDER = ["estagio", "junior", "pleno", "senior", "lead", "especialista"];
@@ -474,7 +482,7 @@ function analyzeVaga(text) {
   people.forEach((p) =>
     toolValues(p).forEach((v) => {
       const i = at(v);
-      if (i >= 0 && !tools.has(keyOf(v))) tools.set(keyOf(v), i < desirableAt ? 2 : 1);
+      if (i >= 0 && !tools.has(toolCanon(v))) tools.set(toolCanon(v), i < desirableAt ? 2 : 1);
     })
   );
 
@@ -495,7 +503,12 @@ function analyzeVaga(text) {
 /** Pontos de aderência: ferramentas (2 obrigatória, 1 desejável), senioridade (2 igual, 1 vizinha) e modalidade (1). */
 function vagaScore(p) {
   if (!vaga) return 0;
-  const toolPts = toolValues(p).reduce((n, v) => n + (vaga.tools.get(keyOf(v)) || 0), 0);
+  const seen = new Set();
+  const toolPts = toolValues(p).reduce((n, v) => {
+    if (seen.has(toolCanon(v))) return n;
+    seen.add(toolCanon(v));
+    return n + (vaga.tools.get(toolCanon(v)) || 0);
+  }, 0);
   let senPts = 0;
   if (vaga.sen) {
     const i = SEN_ORDER.indexOf(normalizeText(p.sen || ""));
@@ -511,7 +524,11 @@ function vagaScore(p) {
 /** Ferramentas da pessoa que aparecem na vaga. */
 function vagaHits(person) {
   if (!vaga) return [];
-  return toolValues(person).filter((v) => vaga.tools.has(keyOf(v)));
+  const byKey = new Map();
+  toolValues(person)
+    .filter((v) => vaga.tools.has(toolCanon(v)))
+    .forEach((v) => byKey.has(toolCanon(v)) || byKey.set(toolCanon(v), v));
+  return [...byKey.values()];
 }
 
 function runVaga() {
