@@ -1,0 +1,402 @@
+/* ==========================================================================
+   Banco de talentos de QA
+   Lê a aba "vitrine" publicada na planilha e monta os cards com filtros.
+   ========================================================================== */
+
+// ---------- Configuração ----------------------------------------------------
+
+const CONFIG = {
+  // Link CSV da aba "vitrine" publicada na web. Não use o link de edição da planilha.
+  sheetCsvUrl:
+    "https://docs.google.com/spreadsheets/d/e/2PACX-1vSgom5x2WUIPpnKSVvnBsljTxGfmRgnA5-5cSN1bXQQGsbMiQYY4di3xkRilN5tj06Pvd06zFxgcbuw/pub?gid=834861503&single=true&output=csv",
+  // Tempo mínimo da tela de carregamento, em milissegundos.
+  minLoaderMs: 3000,
+};
+
+// Dados de exemplo, usados só se a planilha não carregar.
+const SAMPLE_PEOPLE = [
+  { nome: "Exemplo A", linkedin: "", sen: "Sênior", anos: "Mais de 8 anos", tipos: "Testes manuais, Automação de API", ferr: "Cypress, Postman, TestRail", mod: "Remoto", reg: "CLT", ing: "Avançado", esp: "Básico", disp: "Imediata" },
+  { nome: "Anônimo", linkedin: "", sen: "Júnior", anos: "De 1 a 3 anos", tipos: "Testes manuais, Performance", ferr: "Jira, JMeter", mod: "Híbrido", reg: "PJ", ing: "Intermediário", esp: "Básico", disp: "Em 30 dias" },
+  { nome: "Exemplo B", linkedin: "", sen: "Pleno", anos: "De 3 a 5 anos", tipos: "Automação de UI, Testes de API", ferr: "Playwright, GitHub Actions", mod: "Remoto", reg: "PJ", ing: "Avançado", esp: "Intermediário", disp: "Imediata" },
+  { nome: "Anônimo", linkedin: "", sen: "Pleno", anos: "De 3 a 5 anos", tipos: "Automação de UI, Segurança", ferr: "Selenium, azure devops", mod: "Presencial", reg: "CLT", ing: "Intermediário", esp: "Básico", disp: "Em 15 dias" },
+];
+
+// ---------- Elementos da página ---------------------------------------------
+
+const $ = (id) => document.getElementById(id);
+
+const els = {
+  loader: $("loader"),
+  counter: $("counter"),
+  resultCount: $("resultCount"),
+  demoNotice: $("demoNotice"),
+  grid: $("grid"),
+  search: $("search"),
+  seniority: $("filterSeniority"),
+  modality: $("filterModality"),
+};
+
+// ---------- Utilidades ------------------------------------------------------
+
+/** Converte CSV em matriz de células, respeitando aspas. */
+function parseCSV(text) {
+  const rows = [];
+  let row = [];
+  let field = "";
+  let quoted = false;
+
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c === '"') {
+        if (text[i + 1] === '"') { field += '"'; i++; }
+        else quoted = false;
+      } else {
+        field += c;
+      }
+    } else if (c === '"') {
+      quoted = true;
+    } else if (c === ",") {
+      row.push(field);
+      field = "";
+    } else if (c === "\n") {
+      row.push(field);
+      rows.push(row);
+      row = [];
+      field = "";
+    } else if (c !== "\r") {
+      field += c;
+    }
+  }
+  if (field || row.length) {
+    row.push(field);
+    rows.push(row);
+  }
+  return rows;
+}
+
+/** Transforma o CSV da vitrine em lista de pessoas. */
+function toPeople(text) {
+  const rows = parseCSV(text);
+  const header = rows.findIndex((r) => (r[0] || "").trim() === "Nome");
+  if (header < 0) throw new Error("Cabeçalho da vitrine não encontrado.");
+
+  return rows
+    .slice(header + 1)
+    .filter((r) => r.some((c) => c.trim()))
+    .map((r) => ({
+      nome: r[0] || "",
+      linkedin: r[1] || "",
+      sen: r[2] || "",
+      anos: r[3] || "",
+      tipos: r[4] || "",
+      ferr: r[5] || "",
+      mod: r[6] || "",
+      reg: r[7] || "",
+      ing: r[8] || "",
+      esp: r[9] || "",
+      disp: r[10] || "",
+    }));
+}
+
+/** Cria um elemento com classe e texto, sem usar innerHTML (evita injeção de HTML). */
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+/** Chave de comparação: ignora maiúsculas, acentos, espaços e pontuação. */
+function keyOf(text) {
+  return text
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9+#]/g, "");
+}
+
+function isAnonymous(person) {
+  const name = person.nome.trim().toLowerCase();
+  return name === "" || name === "anônimo" || name === "anonimo";
+}
+
+function plural(n, singular, pluralForm) {
+  return n === 1 ? singular : pluralForm;
+}
+
+// ---------- Filtro de múltipla escolha --------------------------------------
+// A pessoa aparece se tiver qualquer uma das opções marcadas.
+
+function createMultiFilter(root, label, valuesOf) {
+  const button = root.querySelector("button");
+  const panel = root.querySelector(".panel");
+  const search = panel.querySelector('input[type="search"]');
+  const clear = panel.querySelector(".clear");
+  const list = panel.querySelector(".options");
+
+  const selected = new Set();
+  let options = [];
+  let onChange = () => {};
+
+  function build(people) {
+    const index = new Map();
+    people.forEach((person) => {
+      const seen = new Set();
+      valuesOf(person).forEach((value) => {
+        const key = keyOf(value);
+        if (!key) return;
+        let entry = index.get(key);
+        if (!entry) {
+          entry = { forms: new Map(), count: 0 };
+          index.set(key, entry);
+        }
+        entry.forms.set(value, (entry.forms.get(value) || 0) + 1);
+        if (!seen.has(key)) {
+          seen.add(key);
+          entry.count++;
+        }
+      });
+    });
+
+    // Nome exibido: prefere a forma com letra maiúscula e a mais usada.
+    options = [...index.entries()].map(([key, entry]) => {
+      const [bestLabel] = [...entry.forms.entries()].sort(
+        (a, b) => (/[A-Z]/.test(b[0]) - /[A-Z]/.test(a[0])) || (b[1] - a[1])
+      )[0];
+      return { key, label: bestLabel, count: entry.count };
+    });
+    options.sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+  }
+
+  function matches(person) {
+    if (!selected.size) return true;
+    return valuesOf(person).some((v) => selected.has(keyOf(v)));
+  }
+
+  function updateButton() {
+    button.textContent = selected.size ? `${label} (${selected.size})` : label;
+    button.classList.toggle("on", selected.size > 0);
+  }
+
+  function renderOptions() {
+    list.replaceChildren();
+    const term = search.value.trim().toLowerCase();
+    const termKey = keyOf(term);
+
+    const visible = options.filter(
+      (o) => !term || o.label.toLowerCase().includes(term) || (termKey && o.key.includes(termKey))
+    );
+
+    visible.forEach((o) => {
+      const row = el("label", "option");
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.checked = selected.has(o.key);
+      box.addEventListener("change", () => {
+        if (box.checked) selected.add(o.key);
+        else selected.delete(o.key);
+        updateButton();
+        onChange();
+      });
+      row.append(box, el("span", null, o.label), el("small", null, String(o.count)));
+      list.appendChild(row);
+    });
+
+    if (!visible.length) list.appendChild(el("div", "option", "Nenhuma opção encontrada"));
+  }
+
+  button.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const open = panel.hidden;
+    panel.hidden = !open;
+    button.setAttribute("aria-expanded", String(open));
+  });
+  panel.addEventListener("click", (e) => e.stopPropagation());
+  document.addEventListener("click", () => {
+    panel.hidden = true;
+    button.setAttribute("aria-expanded", "false");
+  });
+  search.addEventListener("input", renderOptions);
+  clear.addEventListener("click", () => {
+    selected.clear();
+    renderOptions();
+    updateButton();
+    onChange();
+  });
+
+  return {
+    build,
+    matches,
+    refresh() { renderOptions(); updateButton(); },
+    onChange(fn) { onChange = fn; },
+  };
+}
+
+// ---------- Regras de valor por filtro --------------------------------------
+
+// Regime: quem aceita "ambos", "todos" ou "qualquer" entra nas duas opções.
+function regimeValues(person) {
+  const text = person.reg.toLowerCase();
+  const any = /ambos|todos|qualquer|indiferente/.test(text);
+  const values = [];
+  if (any || /clt/.test(text)) values.push("CLT");
+  if (any || /\bpj\b/.test(text)) values.push("PJ");
+  return values;
+}
+
+// Ferramentas: separa por vírgula, ponto e vírgula, barra vertical ou quebra de linha.
+function toolValues(person) {
+  return person.ferr.split(/[,;|\n]+/).map((s) => s.trim()).filter(Boolean);
+}
+
+// Idiomas: cada idioma com o nível, por exemplo "Inglês · Avançado".
+function languageValues(person) {
+  return [
+    person.ing ? `Inglês · ${person.ing.trim()}` : "",
+    person.esp ? `Espanhol · ${person.esp.trim()}` : "",
+  ].filter(Boolean);
+}
+
+// ---------- Estado e renderização -------------------------------------------
+
+const filters = {
+  regime: createMultiFilter(document.querySelector('[data-filter="regime"]'), "Regime", regimeValues),
+  tools: createMultiFilter(document.querySelector('[data-filter="tools"]'), "Ferramentas", toolValues),
+  languages: createMultiFilter(document.querySelector('[data-filter="languages"]'), "Idiomas", languageValues),
+};
+
+let people = [];
+
+function matchesSearch(person, term) {
+  if (!term) return true;
+  return Object.values(person).join(" ").toLowerCase().includes(term);
+}
+
+function visiblePeople() {
+  const term = els.search.value.trim().toLowerCase();
+  return people.filter(
+    (p) =>
+      (!els.seniority.value || p.sen === els.seniority.value) &&
+      (!els.modality.value || p.mod === els.modality.value) &&
+      filters.regime.matches(p) &&
+      filters.tools.matches(p) &&
+      filters.languages.matches(p) &&
+      matchesSearch(p, term)
+  );
+}
+
+function renderCard(person) {
+  const anonymous = isAnonymous(person);
+  const card = el("article", "card");
+
+  const top = el("div", "card-top");
+  top.append(
+    el("div", `avatar${anonymous ? " anon" : ""}`, anonymous ? "?" : person.nome.trim()[0].toUpperCase()),
+  );
+  const who = el("div");
+  who.append(el("div", "name", anonymous ? "Anônimo" : person.nome), el("div", "seniority", person.sen || "—"));
+  top.appendChild(who);
+  card.appendChild(top);
+
+  const tags = el("div", "tags");
+  [person.mod, person.reg, person.disp].filter(Boolean).forEach((t) => tags.appendChild(el("span", "tag", t)));
+  card.appendChild(tags);
+
+  const addRow = (label, value) => {
+    if (!value) return;
+    const row = el("div", "row");
+    row.append(el("b", null, `${label}: `), document.createTextNode(value));
+    card.appendChild(row);
+  };
+  addRow("Experiência", person.anos);
+  addRow("Tipos de teste", person.tipos);
+  addRow("Ferramentas", person.ferr);
+  addRow("Inglês", person.ing);
+  addRow("Espanhol", person.esp);
+
+  if (/^https?:\/\//.test(person.linkedin)) {
+    const link = el("a", "linkedin", "Ver LinkedIn →");
+    link.href = person.linkedin;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    card.appendChild(link);
+  }
+
+  return card;
+}
+
+function render() {
+  const list = visiblePeople();
+  els.grid.replaceChildren();
+
+  els.resultCount.textContent = `${list.length} ${plural(list.length, "perfil", "perfis")} na vitrine`;
+
+  if (!list.length) {
+    els.grid.appendChild(el("div", "empty", "Nenhum perfil com esses filtros."));
+    return;
+  }
+  list.forEach((p) => els.grid.appendChild(renderCard(p)));
+}
+
+function fillSelect(select, label, values) {
+  select.replaceChildren();
+  const first = el("option", null, label);
+  first.value = "";
+  select.appendChild(first);
+  [...new Set(values.filter(Boolean))].sort().forEach((v) => {
+    const option = el("option", null, v);
+    option.value = v;
+    select.appendChild(option);
+  });
+}
+
+function updateCounter() {
+  els.counter.replaceChildren(el("b", null, String(people.length)), document.createTextNode(` ${plural(people.length, "QA na lista", "QAs na lista")}`));
+}
+
+function setup(data, isDemo) {
+  people = data;
+
+  fillSelect(els.seniority, "Senioridade", people.map((p) => p.sen));
+  fillSelect(els.modality, "Modalidade", people.map((p) => p.mod));
+
+  Object.values(filters).forEach((f) => {
+    f.build(people);
+    f.onChange(render);
+    f.refresh();
+  });
+
+  els.search.addEventListener("input", render);
+  els.seniority.addEventListener("change", render);
+  els.modality.addEventListener("change", render);
+
+  els.demoNotice.hidden = !isDemo;
+  updateCounter();
+  render();
+}
+
+// ---------- Inicialização ---------------------------------------------------
+
+async function loadPeople() {
+  try {
+    const response = await fetch(CONFIG.sheetCsvUrl);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return { data: toPeople(await response.text()), demo: false };
+  } catch (error) {
+    console.warn("Não foi possível carregar a planilha; usando exemplos.", error);
+    return { data: SAMPLE_PEOPLE, demo: true };
+  }
+}
+
+async function init() {
+  const started = performance.now();
+  const { data, demo } = await loadPeople();
+
+  setup(data, demo);
+
+  const wait = Math.max(0, CONFIG.minLoaderMs - (performance.now() - started));
+  setTimeout(() => els.loader.classList.add("hide"), wait);
+}
+
+init();

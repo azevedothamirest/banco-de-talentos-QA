@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Banco de talentos de QA: perfis anônimos por padrão, com nome e LinkedIn apenas quando autorizados.">
+  <title>Banco de talentos de QA</title>
+  <link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body>
+
+  <div id="loader" aria-live="polite">
+    <div class="spinner" aria-hidden="true"></div>
+    <p>Carregando o banco de talentos...</p>
+  </div>
+
+  <div class="counter" id="counter" aria-live="polite"></div>
+
+  <main class="wrap">
+    <header>
+      <p class="eyebrow">Banco de talentos de QA</p>
+      <h1>O próximo QA do seu time pode estar <span>aqui</span></h1>
+      <p class="lead">
+        Profissionais de QA que estão em busca de vaga. Perfis anônimos por padrão;
+        nome e LinkedIn aparecem só para quem autorizou.
+      </p>
+      <p class="result-count" id="resultCount"></p>
+      <p class="demo-notice" id="demoNotice" hidden>
+        Modo demonstração: os dados abaixo são exemplos. Quando a planilha carregar, os perfis reais aparecem aqui.
+      </p>
+    </header>
+
+    <section class="filters" aria-label="Filtros">
+      <input id="search" type="search" placeholder="Buscar por nome, tipo de teste, ferramenta...">
+
+      <select id="filterSeniority" aria-label="Senioridade"></select>
+      <select id="filterModality" aria-label="Modalidade"></select>
+
+      <div class="multi" data-filter="regime">
+        <button type="button" class="chip" aria-expanded="false">Regime</button>
+        <div class="panel" hidden>
+          <div class="panel-head">
+            <input type="search" placeholder="Buscar regime...">
+            <button type="button" class="chip clear">Limpar</button>
+          </div>
+          <div class="options"></div>
+        </div>
+      </div>
+
+      <div class="multi" data-filter="tools">
+        <button type="button" class="chip" aria-expanded="false">Ferramentas</button>
+        <div class="panel" hidden>
+          <div class="panel-head">
+            <input type="search" placeholder="Buscar ferramenta...">
+            <button type="button" class="chip clear">Limpar</button>
+          </div>
+          <div class="options"></div>
+        </div>
+      </div>
+
+      <div class="multi" data-filter="languages">
+        <button type="button" class="chip" aria-expanded="false">Idiomas</button>
+        <div class="panel" hidden>
+          <div class="panel-head">
+            <input type="search" placeholder="Buscar idioma ou nível...">
+            <button type="button" class="chip clear">Limpar</button>
+          </div>
+          <div class="options"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid" id="grid" aria-live="polite"></section>
+
+    <footer>
+      Participação voluntária. Ninguém deve cobrar nada para entrar no banco de talentos.
+      Para atualizar ou remover seu perfil, escreva para
+      <a href="mailto:azevedothamirest@gmail.com">azevedothamirest@gmail.com</a>.
+    </footer>
+  </main>
+
+  <script src="assets/js/app.js" type="module"></script>
+</body>
+</html>
