@@ -374,6 +374,11 @@ function languageValues(person) {
   ].filter(Boolean);
 }
 
+// Modalidade: a planilha pode trazer mais de uma (ex.: "Remoto, Híbrido").
+function modValues(person) {
+  return (person.mod || "").split(/[,;|\n\/]+/).map((s) => s.trim()).filter(Boolean);
+}
+
 // Tipos de teste: separa por vírgula, como as ferramentas.
 function testValues(person) {
   return (person.tipos || "").split(/[,;|\n]+/).map((s) => s.trim()).filter(Boolean);
@@ -416,7 +421,7 @@ function visiblePeople() {
   return people.filter(
     (p) =>
       (!els.seniority.value || p.sen === els.seniority.value) &&
-      (!els.modality.value || p.mod === els.modality.value) &&
+      (!els.modality.value || modValues(p).includes(els.modality.value)) &&
       matchesProfile(p) &&
       filters.regime.matches(p) &&
       filters.tools.matches(p) &&
@@ -867,7 +872,7 @@ function setup(all, isDemo) {
   els.profile.hidden = true;
 
   fillSelect(els.seniority, "Senioridade", people.map((p) => p.sen));
-  fillSelect(els.modality, "Modalidade", people.map((p) => p.mod));
+  fillSelect(els.modality, "Modalidade", people.flatMap((p) => modValues(p)));
 
   Object.values(filters).forEach((f) => {
     f.build(people);

@@ -193,7 +193,7 @@ h1 span {
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   margin: 24px 0 20px;
   overflow-x: auto;
 }
@@ -204,25 +204,29 @@ h1 span {
 }
 
 .filters select {
-  max-width: 170px;
+  max-width: 150px;
+}
+
+.filters select#sortOrder {
+  max-width: 180px;
 }
 
 .filters input,
 .filters select,
 .chip {
   min-width: 0;
-  height: 44px;
-  padding: 11px 16px;
+  height: 40px;
+  padding: 10px 12px;
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: var(--radius-pill);
   background: var(--card);
-  font-size: 14px;
+  font-size: 13px;
   outline: none;
 }
 
 .filters input[type="search"] {
-  flex: 1 1 170px;
-  min-width: 170px;
+  flex: 1 1 140px;
+  min-width: 140px;
 }
 
 .filters input:focus,
