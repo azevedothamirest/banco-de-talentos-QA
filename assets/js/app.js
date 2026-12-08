@@ -417,10 +417,13 @@ function visiblePeople() {
 /** Com vaga analisada, mostra só quem tem pelo menos 50% das ferramentas da vaga. */
 const MIN_ADERENCIA = 0.5;
 
+function vagaPasses(p) {
+  return vaga.tools.size > 0 && vagaHits(p).length / vaga.tools.size >= MIN_ADERENCIA;
+}
+
 function matchesMinAderencia(p) {
-  if (!vaga) return true;
-  if (!vaga.tools.size) return false;
-  return vagaHits(p).length / vaga.tools.size >= MIN_ADERENCIA;
+  if (!vaga || vaga.fallback) return true;
+  return vagaPasses(p);
 }
 
 /** Perfis identificados primeiro; anônimos sempre no final. A ordem original é mantida em cada grupo. */
@@ -444,7 +447,10 @@ const SEN_ORDER = ["estagio", "junior", "pleno", "senior", "lead", "especialista
 
 /** Ferramentas da vaga com peso: 2 nas obrigatórias, 1 no que vem depois de "desejável" ou "diferencial". */
 function analyzeVaga(text) {
-  const t = normalizeText(text);
+  // Ferramentas e senioridade vêm só dos requisitos: a seção de benefícios e a parte institucional ficam de fora.
+  const full = normalizeText(text);
+  const cutAt = full.search(/beneficios|remuneracao|informacoes adicionais|sobre a |sobre nos|diversidade|por que se juntar/);
+  const t = cutAt > 0 ? full.slice(0, cutAt) : full;
   const at = (word) => {
     const m = new RegExp(`(^|[^a-z0-9+#])${escapeRegex(normalizeText(word))}($|[^a-z0-9+#])`).exec(t);
     return m ? m.index : -1;
@@ -464,7 +470,13 @@ function analyzeVaga(text) {
 
   const sen = [...new Set(people.map((p) => p.sen).filter(Boolean))].find((s) => at(s) >= 0) || "";
   const modLabels = { remoto: "Remoto", hibrido: "Híbrido", presencial: "Presencial" };
-  const mods = Object.keys(modLabels).filter((k) => t.includes(k));
+  // Modalidade vem do texto inteiro, porque "home office" costuma aparecer em informações adicionais.
+  const mods = [
+    ...new Set([
+      ...Object.keys(modLabels).filter((k) => full.includes(k)),
+      ...(/home office|100% remot|full remote|totalmente remot/.test(full) ? ["remoto"] : []),
+    ]),
+  ];
 
   return { tools, sen, mods, modLabels };
 }
@@ -496,6 +508,7 @@ function runVaga() {
   const text = document.getElementById("vagaText").value.trim();
   if (!text) return;
   vaga = analyzeVaga(text);
+  vaga.fallback = !people.some((p) => vagaPasses(p));
   els.sort.value = "aderente";
   const status = document.getElementById("vagaStatus");
   const modNames = vaga.mods.map((k) => vaga.modLabels[k]).join(" / ");
@@ -505,7 +518,8 @@ function runVaga() {
     `Vaga analisada: ${vaga.tools.size} ${plural(vaga.tools.size, "ferramenta", "ferramentas")}` +
     (vaga.sen ? `, ${vaga.sen}` : "") +
     (modNames ? `, ${modNames}` : "") +
-    ". Ordenado por aderência.";
+    ". Ordenado por aderência." +
+    (vaga.fallback ? " Nenhum perfil chegou a 50%: mostrando os mais aderentes." : "");
   render();
 }
 
