@@ -22,15 +22,14 @@
     <p>Carregando o banco de talentos...</p>
   </div>
 
-  <div class="counters">
-    <div class="counter" id="counter" aria-live="polite"></div>
-    <button type="button" class="counter anon" id="anonCounter"></button>
-  </div>
-
   <main class="wrap">
     <header>
       <p class="eyebrow">Banco de talentos de QA</p>
       <h1>O próximo QA do seu time pode estar <span>aqui</span></h1>
+      <div class="counters">
+        <div class="counter" id="counter" aria-live="polite"></div>
+        <button type="button" class="counter anon" id="anonCounter"></button>
+      </div>
       <section class="about" aria-labelledby="aboutTitle">
       <p class="about-eyebrow">Feito com carinho pela comunidade</p>
       <h2 id="aboutTitle">Um banco de talentos sem custo, feito por QA para QA</h2>
@@ -47,6 +46,12 @@
 
       <select id="filterSeniority" aria-label="Senioridade"></select>
       <select id="filterModality" aria-label="Modalidade"></select>
+
+      <select id="sortOrder" aria-label="Ordenação">
+        <option value="primeiro">Ordem: primeiro cadastro</option>
+        <option value="ultimo">Ordem: último cadastro</option>
+        <option value="az">Ordem: A–Z</option>
+      </select>
 
       <select id="filterProfile" aria-label="Perfil">
         <option value="">Perfil: todos</option>

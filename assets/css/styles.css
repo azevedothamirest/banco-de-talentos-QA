@@ -94,7 +94,7 @@ select {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-bottom: 28px;
+  margin: 4px 0 28px;
 }
 
 .counter {
@@ -736,4 +736,44 @@ footer a {
     margin: 18px -16px 16px;
     padding: 10px 16px;
   }
+}
+
+/* Categorias recolhíveis no filtro de ferramentas */
+button.group-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin: 6px 0 0;
+  padding: 10px 4px;
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: none;
+  color: var(--green);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-align: left;
+  cursor: pointer;
+}
+button.group-title:first-child { border-top: 0; margin-top: 0; }
+button.group-title::after {
+  content: "›";
+  font-size: 16px;
+  letter-spacing: 0;
+  transition: transform 0.15s;
+}
+button.group-title[aria-expanded="true"]::after { transform: rotate(90deg); }
+button.group-title:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+
+/* Granulado preto sutil por cima do fundo */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.09'/%3E%3C/svg%3E");
 }

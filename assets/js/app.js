@@ -42,6 +42,7 @@ const els = {
   seniority: $("filterSeniority"),
   modality: $("filterModality"),
   profile: $("filterProfile"),
+  sort: $("sortOrder"),
   modal: $("anonModal"),
   modalClose: $("anonClose"),
   modalForm: $("anonForm"),
@@ -95,7 +96,8 @@ function toPeople(text) {
   return rows
     .slice(header + 1)
     .filter((r) => r.some((c) => c.trim()))
-    .map((r) => ({
+    .map((r, ordem) => ({
+      ordem,
       nome: r[0] || "",
       linkedin: normalizeProfile(r[1]),
       sen: r[2] || "",
@@ -165,6 +167,7 @@ function createMultiFilter(root, label, valuesOf, groupOf = null, groupOrder = [
   const list = panel.querySelector(".options");
 
   const selected = new Set();
+  const openGroups = new Set();
   let options = [];
   let onChange = () => {};
 
@@ -226,7 +229,25 @@ function createMultiFilter(root, label, valuesOf, groupOf = null, groupOrder = [
     });
     groups.forEach((items, name) => {
       if (!items.length) return;
-      if (name) list.appendChild(el("div", "group-title", name));
+      let target = list;
+      if (name) {
+        // Categoria recolhível: fechada por padrão, abre ao buscar ou ao clicar.
+        const open = !!term || openGroups.has(name);
+        const head = el("button", "group-title", name);
+        head.type = "button";
+        head.setAttribute("aria-expanded", String(open));
+        const body = el("div", "group-body");
+        body.hidden = !open;
+        head.addEventListener("click", () => {
+          const willOpen = body.hidden;
+          body.hidden = !willOpen;
+          head.setAttribute("aria-expanded", String(willOpen));
+          if (willOpen) openGroups.add(name);
+          else openGroups.delete(name);
+        });
+        list.append(head, body);
+        target = body;
+      }
       items.forEach((o) => {
       const row = el("label", "option");
       const box = document.createElement("input");
@@ -239,7 +260,7 @@ function createMultiFilter(root, label, valuesOf, groupOf = null, groupOrder = [
         onChange();
       });
       row.append(box, el("span", null, o.label), el("small", null, String(o.count)));
-      list.appendChild(row);
+      target.appendChild(row);
       });
     });
 
@@ -387,7 +408,15 @@ function visiblePeople() {
 
 /** Perfis identificados primeiro; anônimos sempre no final. A ordem original é mantida em cada grupo. */
 function orderedPeople(list) {
-  return [...list.filter((p) => !isAnonymous(p)), ...list.filter(isAnonymous)];
+  const sorted = [...list].sort(comparePeople(els.sort.value));
+  return [...sorted.filter((p) => !isAnonymous(p)), ...sorted.filter(isAnonymous)];
+}
+
+/** Ordem da vitrine: primeiro cadastro (planilha), último cadastro ou A–Z. */
+function comparePeople(mode) {
+  if (mode === "az") return (a, b) => a.nome.localeCompare(b.nome, "pt-BR", { sensitivity: "base" });
+  if (mode === "ultimo") return (a, b) => b.ordem - a.ordem;
+  return (a, b) => a.ordem - b.ordem;
 }
 
 /** Muda a página para 1 sempre que um filtro muda. */
@@ -397,6 +426,7 @@ function currentSignature() {
     els.seniority.value,
     els.modality.value,
     els.profile.value,
+    els.sort.value,
     filters.regime.key(),
     filters.tools.key(),
     filters.languages.key(),
@@ -548,13 +578,32 @@ function render() {
   renderPager(pages);
 }
 
+/** Anima o número de 0 até o alvo. Com "reduzir movimento" ativo, mostra direto. */
+function countUp(node, target, duration = 1400) {
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    node.textContent = String(target);
+    return;
+  }
+  const start = performance.now();
+  const step = (now) => {
+    const t = Math.min(1, (now - start) / duration);
+    const eased = 1 - Math.pow(1 - t, 3);
+    node.textContent = String(Math.round(target * eased));
+    if (t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
 function renderCounters() {
   const anonymousCount = people.filter(isAnonymous).length;
 
+  // Contador que sobe de 0 até o total, com o texto "disponíveis".
+  const total = el("b", null, "0");
   els.counter.replaceChildren(
-    el("b", null, String(people.length)),
-    document.createTextNode(` ${plural(people.length, "QA na lista", "QAs na lista")}`)
+    total,
+    document.createTextNode(` ${plural(people.length, "QA disponível", "QAs disponíveis")}`)
   );
+  countUp(total, people.length);
   els.anonCounter.replaceChildren(
     el("b", null, String(anonymousCount)),
     document.createTextNode(` ${plural(anonymousCount, "anônimo", "anônimos")}`)
@@ -587,7 +636,7 @@ function closeModal() {
 
 function setup(all, isDemo) {
   // Perfis anônimos ficam fora da vitrine pública; continuam na planilha.
-  people = all.filter((p) => !isAnonymous(p));
+  people = all.filter((p) => !isAnonymous(p)).map((p, i) => ({ ...p, ordem: p.ordem ?? i }));
   els.anonCounter.hidden = true;
   els.profile.hidden = true;
 
@@ -604,6 +653,7 @@ function setup(all, isDemo) {
   els.seniority.addEventListener("change", render);
   els.modality.addEventListener("change", render);
   els.profile.addEventListener("change", render);
+  els.sort.addEventListener("change", render);
 
   els.anonCounter.addEventListener("click", openModal);
   els.modalClose.addEventListener("click", closeModal);
