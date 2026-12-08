@@ -157,7 +157,7 @@ function plural(n, singular, pluralForm) {
 // ---------- Filtro de múltipla escolha --------------------------------------
 // A pessoa aparece se tiver qualquer uma das opções marcadas.
 
-function createMultiFilter(root, label, valuesOf) {
+function createMultiFilter(root, label, valuesOf, groupOf = null, groupOrder = []) {
   const button = root.querySelector("button");
   const panel = root.querySelector(".panel");
   const search = panel.querySelector('input[type="search"]');
@@ -217,7 +217,17 @@ function createMultiFilter(root, label, valuesOf) {
       (o) => !term || o.label.toLowerCase().includes(term) || (termKey && o.key.includes(termKey))
     );
 
+    // Subgrupos (ex.: Gestão, Automação): só quando o filtro informa groupOf.
+    const groups = new Map(groupOrder.map((name) => [name, []]));
     visible.forEach((o) => {
+      const name = groupOf ? groupOf(o.label) : "";
+      if (!groups.has(name)) groups.set(name, []);
+      groups.get(name).push(o);
+    });
+    groups.forEach((items, name) => {
+      if (!items.length) return;
+      if (name) list.appendChild(el("div", "group-title", name));
+      items.forEach((o) => {
       const row = el("label", "option");
       const box = document.createElement("input");
       box.type = "checkbox";
@@ -230,6 +240,7 @@ function createMultiFilter(root, label, valuesOf) {
       });
       row.append(box, el("span", null, o.label), el("small", null, String(o.count)));
       list.appendChild(row);
+      });
     });
 
     if (!visible.length) list.appendChild(el("div", "option", "Nenhuma opção encontrada"));
@@ -306,6 +317,27 @@ function toolValues(person) {
   return person.ferr.split(/[,;|\n]+/).map((s) => s.trim()).filter(Boolean);
 }
 
+// Categorias de ferramentas, na ordem em que aparecem no filtro.
+const TOOL_GROUPS = [
+  ["Gestão", ["jira", "azure devops", "azure boards", "trello", "asana", "notion", "clickup", "monday"]],
+  ["Testes e automação", ["testrail", "xray", "zephyr", "qase", "cypress", "selenium", "playwright", "cucumber", "gherkin", "appium", "testng", "junit", "pytest", "robot framework", "katalon", "webdriverio", "espresso", "detox"]],
+  ["API", ["postman", "soapui", "insomnia", "bruno", "rest assured", "restassured", "swagger"]],
+  ["Performance", ["jmeter", "k6", "gatling", "loadrunner", "locust"]],
+  ["Segurança", ["owasp zap", "zap", "burp suite", "burp", "sonarqube"]],
+  ["CI/CD e DevOps", ["github actions", "jenkins", "gitlab ci", "circleci", "docker", "kubernetes", "terraform", "ansible"]],
+  ["Banco de dados", ["sql", "mysql", "postgresql", "postgres", "oracle", "sql server", "mongodb", "dbeaver"]],
+  ["Versionamento", ["github", "gitlab", "bitbucket", "git"]],
+  ["Monitoramento", ["grafana", "datadog", "kibana", "new relic", "prometheus", "elastic"]],
+];
+const OTHER_TOOLS = "Outras ferramentas";
+const TOOL_GROUP_ORDER = [...TOOL_GROUPS.map(([name]) => name), OTHER_TOOLS];
+
+function toolGroup(label) {
+  const key = label.trim().toLowerCase();
+  const found = TOOL_GROUPS.find(([, items]) => items.includes(key));
+  return found ? found[0] : OTHER_TOOLS;
+}
+
 // Idiomas: cada idioma com o nível, por exemplo "Inglês · Avançado".
 function languageValues(person) {
   return [
@@ -318,7 +350,7 @@ function languageValues(person) {
 
 const filters = {
   regime: createMultiFilter(document.querySelector('[data-filter="regime"]'), "Regime", regimeValues),
-  tools: createMultiFilter(document.querySelector('[data-filter="tools"]'), "Ferramentas", toolValues),
+  tools: createMultiFilter(document.querySelector('[data-filter="tools"]'), "Ferramentas", toolValues, toolGroup, TOOL_GROUP_ORDER),
   languages: createMultiFilter(document.querySelector('[data-filter="languages"]'), "Idiomas", languageValues),
 };
 

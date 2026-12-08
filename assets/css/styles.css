@@ -654,3 +654,49 @@ footer a {
 .about h2{margin:0 0 14px;font-size:clamp(20px,3vw,26px);line-height:1.25;background:var(--gradient);-webkit-background-clip:text;background-clip:text;color:transparent}
 .about p{margin:0 0 12px;color:#d4d4d8;line-height:1.7}
 .about-sign{margin-bottom:0!important;color:var(--violet)!important;font-weight:600}
+
+/* Subgrupos de categoria dentro do filtro de ferramentas */
+.group-title {
+  margin: 10px 4px 4px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--green);
+}
+.group-title:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+
+/* Busca e "Limpar" do painel com a mesma altura e alinhados */
+.panel-head {
+  align-items: center;
+}
+
+.panel-head input,
+.panel-head .clear {
+  height: 40px;
+}
+
+.panel-head .clear {
+  flex: 0 0 auto;
+  padding: 0 16px;
+}
+
+/* Celular: o painel vira uma folha fixa na parte de baixo, sem vazar da tela */
+@media (max-width: 640px) {
+  .multi {
+    position: static;
+  }
+
+  .panel {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    top: auto;
+    bottom: 12px;
+    width: auto;
+    max-height: 60vh;
+    z-index: 30;
+  }
+}
