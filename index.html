@@ -52,8 +52,13 @@
     <p class="vaga-min" id="vagaMinWrap" hidden>Mostrando só quem tem pelo menos 50% das ferramentas da vaga.</p>
   </section>
 
+  <div class="filters-wrap">
   <section class="filters" aria-label="Filtros">
       <input id="search" type="search" placeholder="Buscar por nome, tipo de teste, ferramenta...">
+      <button type="button" class="chip" id="filtersBtn" aria-expanded="false" aria-controls="filtersPop">Filtros</button>
+    </section>
+
+    <section class="filters filters-pop" id="filtersPop" aria-label="Todos os filtros" hidden>
 
       <select id="filterSeniority" aria-label="Senioridade"></select>
       <select id="filterModality" aria-label="Modalidade"></select>
@@ -127,6 +132,7 @@
       </div>
 
     </section>
+  </div>
 
     <p class="filter-count" id="filterCount"></p>
     <section class="grid" id="grid" aria-live="polite"></section>

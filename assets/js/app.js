@@ -902,7 +902,22 @@ function setup(all, isDemo) {
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") closeModal();
+    if (e.key === "Escape") setFilters(false);
   });
+
+  // Painel de filtros: abre e fecha como pop-up
+  const filtersBtn = document.getElementById("filtersBtn");
+  const filtersPop = document.getElementById("filtersPop");
+  const setFilters = (open) => {
+    filtersPop.hidden = !open;
+    filtersBtn.setAttribute("aria-expanded", String(open));
+  };
+  filtersBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    setFilters(filtersPop.hidden);
+  });
+  filtersPop.addEventListener("click", (e) => e.stopPropagation());
+  document.addEventListener("click", () => setFilters(false));
 
   els.demoNotice.hidden = !isDemo;
   renderCounters();
