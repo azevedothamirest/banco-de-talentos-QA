@@ -1,3 +1,10 @@
+
+:root {
+  --fs-xs: 12px;   /* rótulos, rodapé, tags */
+  --fs-sm: 14px;   /* texto de apoio, linhas dos cards, filtros */
+  --fs-md: 16px;   /* nomes e destaques */
+  --fs-lg: 22px;   /* títulos de seção */
+}
 /* ==========================================================================
    Banco de talentos de QA
    ========================================================================== */
@@ -84,14 +91,10 @@ select {
    -------------------------------------------------------------------------- */
 
 .counters {
-  position: fixed;
-  top: 18px;
-  right: 18px;
-  z-index: 40;
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
+  flex-wrap: wrap;
   gap: 10px;
+  margin-bottom: 28px;
 }
 
 .counter {
@@ -145,7 +148,7 @@ select {
 
 h1 {
   margin: 14px 0 12px;
-  font-size: clamp(40px, 7vw, 88px);
+  font-size: clamp(36px, 6vw, 72px);
   font-weight: 800;
   line-height: 1.02;
 }
@@ -187,11 +190,18 @@ h1 span {
    -------------------------------------------------------------------------- */
 
 .filters {
+  position: sticky;
+  top: 0;
+  z-index: 25;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  margin: 32px 0 28px;
+  margin: 24px -24px 20px;
+  padding: 14px 24px;
+  background: rgba(5, 5, 5, 0.88);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
 .filters input,
@@ -313,12 +323,14 @@ h1 span {
 
 .card {
   padding: 22px;
-  border: 2px solid transparent;
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 24px;
-  background:
-    linear-gradient(var(--card), var(--card)) padding-box,
-    var(--gradient) border-box;
-  transition: transform 0.15s;
+  background: var(--card);
+  transition: transform 0.15s, border-color 0.15s;
+}
+
+.card:hover {
+  border-color: rgba(167, 139, 250, 0.45);
 }
 
 .card.anon-card {
@@ -343,8 +355,8 @@ h1 span {
   width: 48px;
   height: 48px;
   border-radius: 16px;
-  background: linear-gradient(135deg, var(--violet), var(--green));
-  color: #fff;
+  background: #1f1f24;
+  color: #f5f5f5;
   font-size: 18px;
   font-weight: 800;
 }
@@ -355,7 +367,7 @@ h1 span {
 }
 
 .name {
-  font-size: 18px;
+  font-size: var(--fs-md);
   font-weight: 700;
 }
 
@@ -377,13 +389,13 @@ h1 span {
   border-radius: var(--radius-pill);
   background: rgba(167, 139, 250, 0.14);
   color: #d9ccff;
-  font-size: 12px;
+  font-size: var(--fs-xs);
 }
 
 .row {
   margin: 6px 0;
   color: var(--soft);
-  font-size: 14px;
+  font-size: var(--fs-sm);
   line-height: 1.4;
 }
 
@@ -532,10 +544,10 @@ h1 span {
 
 footer {
   margin-top: 56px;
-  padding-top: 24px;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding-top: 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
   color: var(--muted);
-  font-size: 13px;
+  font-size: 12px;
   line-height: 1.6;
 }
 
@@ -550,7 +562,7 @@ footer a {
 .filter-count {
   margin: -16px 0 24px;
   color: var(--soft);
-  font-size: 14px;
+  font-size: var(--fs-sm);
 }
 
 .anon-note {
@@ -649,9 +661,9 @@ footer a {
 }
 
 /* Seção "sobre" */
-.about{margin:28px 0 8px;max-width:none;width:100%;text-align:left;padding:32px 28px;border-radius:22px;background:linear-gradient(135deg,rgba(167,139,250,.12),rgba(74,222,128,.08));border:1px solid rgba(167,139,250,.25)}
-.about-eyebrow{margin:0 0 10px;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--green)}
-.about h2{margin:0 0 14px;font-size:clamp(20px,3vw,26px);line-height:1.25;background:var(--gradient);-webkit-background-clip:text;background-clip:text;color:transparent}
+.about{margin:24px 0 8px;max-width:none;width:100%;text-align:left;padding:28px 28px;border-radius:22px;background:linear-gradient(135deg,rgba(167,139,250,.10),rgba(74,222,128,.06))}
+.about-eyebrow{margin:0 0 10px;font-size:var(--fs-xs);letter-spacing:.18em;text-transform:uppercase;color:var(--green)}
+.about h2{margin:0 0 14px;font-size:var(--fs-lg);line-height:1.25;background:var(--gradient);-webkit-background-clip:text;background-clip:text;color:transparent}
 .about p{margin:0 0 12px;color:#d4d4d8;line-height:1.7}
 .about-sign{margin-bottom:0!important;color:var(--violet)!important;font-weight:600}
 
@@ -715,5 +727,13 @@ footer a {
 .copyright {
   display: block;
   margin-top: 6px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
+}
+
+/* Mobile: filtros sticky mais compactos */
+@media (max-width: 640px) {
+  .filters {
+    margin: 18px -16px 16px;
+    padding: 10px 16px;
+  }
 }

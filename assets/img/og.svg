@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#4ade80"/></linearGradient>
+    <radialGradient id="v" cx="0.1" cy="0.1" r="0.6"><stop offset="0" stop-color="#a78bfa" stop-opacity="0.35"/><stop offset="1" stop-color="#a78bfa" stop-opacity="0"/></radialGradient>
+    <radialGradient id="n" cx="0.95" cy="0.95" r="0.6"><stop offset="0" stop-color="#4ade80" stop-opacity="0.28"/><stop offset="1" stop-color="#4ade80" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="1200" height="630" fill="#050505"/>
+  <rect width="1200" height="630" fill="url(#v)"/>
+  <rect width="1200" height="630" fill="url(#n)"/>
+  <text x="80" y="150" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="800" letter-spacing="6" fill="#a78bfa">BANCO DE TALENTOS DE QA</text>
+  <text x="80" y="290" font-family="Arial, Helvetica, sans-serif" font-size="92" font-weight="800" fill="#ededed">O próximo QA do seu time</text>
+  <text x="80" y="400" font-family="Arial, Helvetica, sans-serif" font-size="92" font-weight="800" fill="url(#g)">pode estar aqui</text>
+  <text x="80" y="500" font-family="Arial, Helvetica, sans-serif" font-size="30" fill="#c8c8c8">Perfis de QA em busca de vaga, com nome e LinkedIn só para quem autorizou.</text>
+  <rect x="80" y="545" width="260" height="2" fill="url(#g)"/>
+  <text x="80" y="590" font-family="Arial, Helvetica, sans-serif" font-size="24" fill="#8a8a8a">Feito por QA para QA · sem custo</text>
+</svg>

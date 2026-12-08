@@ -405,6 +405,17 @@ function currentSignature() {
 
 // ---------- Renderização ----------------------------------------------------
 
+/** Avatar com um tom discreto, sempre o mesmo para a mesma pessoa. */
+function avatarNode(person, anonymous) {
+  const node = el("div", anonymous ? "avatar anon" : "avatar", anonymous ? "?" : person.nome.trim()[0].toUpperCase());
+  if (!anonymous) {
+    let hash = 0;
+    for (const ch of person.nome) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+    node.style.background = `hsl(${hash % 360} 32% 26%)`;
+  }
+  return node;
+}
+
 function renderCard(person) {
   const anonymous = isAnonymous(person);
   const card = el("article", anonymous ? "card anon-card" : "card");
@@ -412,7 +423,7 @@ function renderCard(person) {
 
   const top = el("div", "card-top");
   top.appendChild(
-    el("div", anonymous ? "avatar anon" : "avatar", anonymous ? "?" : person.nome.trim()[0].toUpperCase())
+    avatarNode(person, anonymous)
   );
   const who = el("div");
   who.append(
