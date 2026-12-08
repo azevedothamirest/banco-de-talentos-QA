@@ -405,21 +405,22 @@ h1 span {
   padding-top: 16px;
 }
 
-.icon-link {
-  width: 48px;
-  height: 48px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
+.profile-link {
+  flex: 1;
+  display: block;
+  padding: 12px 16px;
+  border-radius: var(--radius-pill);
   background: var(--gradient);
   color: #050505;
-  box-shadow: 0 6px 18px rgba(74, 222, 128, 0.25);
+  font-size: 14px;
+  font-weight: 800;
+  text-align: center;
   text-decoration: none;
-  transition: filter 0.15s, transform 0.15s;
+  box-shadow: 0 6px 18px rgba(74, 222, 128, 0.25);
 }
 
-.icon-link:hover { filter: brightness(1.1); transform: translateY(-2px); }
-.icon-link:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+.profile-link:hover { filter: brightness(1.1); }
+.profile-link:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
 
 /* --------------------------------------------------------------------------
    Paginação

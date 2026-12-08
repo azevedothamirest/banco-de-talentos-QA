@@ -97,7 +97,7 @@ function toPeople(text) {
     .filter((r) => r.some((c) => c.trim()))
     .map((r) => ({
       nome: r[0] || "",
-      linkedin: normalizeLinkedIn(r[1]),
+      linkedin: normalizeProfile(r[1]),
       sen: r[2] || "",
       anos: r[3] || "",
       tipos: r[4] || "",
@@ -107,56 +107,25 @@ function toPeople(text) {
       ing: r[8] || "",
       esp: r[9] || "",
       disp: r[10] || "",
-      portfolio: normalizeUrl(r[11]),
     }));
 }
 
-/** Aceita o LinkedIn em qualquer formato comum e devolve o link completo. */
-function normalizeLinkedIn(raw) {
+/**
+ * Um único campo: LinkedIn (URL, /in/usuario, @usuario ou só o usuário) ou portfólio (qualquer domínio).
+ */
+function normalizeProfile(raw) {
   let v = (raw || "").trim().replace(/\s+/g, "");
   if (!v) return "";
+  if (/linkedin\.com/i.test(v)) return /^https?:\/\//i.test(v) ? v : "https://" + v.replace(/^\/+/, "");
   if (/^https?:\/\//i.test(v)) return v;
-  if (/linkedin\.com/i.test(v)) return "https://" + v.replace(/^\/+/, "");
-  v = v
-    .replace(/^\/+/, "")
-    .replace(/^in\//i, "")
-    .replace(/^@/, "")
-    .replace(/\/+$/, "")
-    .split(/[?#]/)[0];
-  return v ? `https://www.linkedin.com/in/${v}` : "";
+  if (/\./.test(v)) return "https://" + v;
+  v = v.replace(/^\/+/, "").replace(/^in\//i, "").replace(/^@/, "").replace(/\/+$/, "").split(/[?#]/)[0];
+  return v ? "https://www.linkedin.com/in/" + v : "";
 }
 
-/** Ícones SVG do rodapé do card (sem dependências externas). */
-const ICON_LINKEDIN =
-  '<path fill="currentColor" d="M3 8h4v13H3zM5 2.5a2.3 2.3 0 1 1 0 4.6 2.3 2.3 0 0 1 0-4.6zM9 8h3.8v1.8c.5-1 1.9-2.1 3.9-2.1 4.2 0 5 2.7 5 6.3V21h-4v-6.2c0-1.5 0-3.4-2.1-3.4s-2.4 1.6-2.4 3.3V21H9z"/>';
-const ICON_GLOBE =
-  '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.8 2.6 15.2 0 18M12 3c-2.6 2.8-2.6 15.2 0 18"/></g>';
-
-/** Botão só com ícone, com nome acessível e tooltip. */
-function iconLink(href, label, iconSvg) {
-  const a = el("a", "icon-link");
-  a.href = href;
-  a.target = "_blank";
-  a.rel = "noopener noreferrer";
-  a.title = label;
-  a.setAttribute("aria-label", label);
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("width", "22");
-  svg.setAttribute("height", "22");
-  svg.setAttribute("aria-hidden", "true");
-  svg.innerHTML = iconSvg; // constantes fixas acima, nunca dados do usuário
-  a.appendChild(svg);
-  a.addEventListener("click", (e) => e.stopPropagation());
-  return a;
-}
-
-/** Aceita um link de portfólio com ou sem https:// e devolve o link completo. */
-function normalizeUrl(raw) {
-  const v = (raw || "").trim().replace(/\s+/g, "");
-  if (!v) return "";
-  if (/^https?:\/\//i.test(v)) return v;
-  return /\./.test(v) ? "https://" + v : "";
+/** Rótulo do botão conforme o tipo do link. */
+function profileLabel(url) {
+  return /linkedin\.com/i.test(url) ? "Ver LinkedIn" : "Ver portfólio";
 }
 
 /** Cria um elemento com classe e texto, sem usar innerHTML (evita injeção de HTML). */
@@ -448,13 +417,15 @@ function renderCard(person) {
   addRow("Inglês", person.ing);
   addRow("Espanhol", person.esp);
 
-  // Rodapé do card: ícones sempre na mesma altura, mesmo com poucos dados.
+  // Rodapé do card: botão na mesma altura em todos os cards.
   const actions = el("div", "actions");
   if (/^https?:\/\//.test(person.linkedin)) {
-    actions.appendChild(iconLink(person.linkedin, "LinkedIn", ICON_LINKEDIN));
-  }
-  if (/^https?:\/\//.test(person.portfolio || "")) {
-    actions.appendChild(iconLink(person.portfolio, "Portfólio", ICON_GLOBE));
+    const link = el("a", "profile-link", profileLabel(person.linkedin));
+    link.href = person.linkedin;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.addEventListener("click", (e) => e.stopPropagation());
+    actions.appendChild(link);
   }
   card.appendChild(actions);
 
