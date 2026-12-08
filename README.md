@@ -8,8 +8,8 @@ Quer aparecer aqui? Preencha o formulário, leva cerca de 3 minutos: https://doc
 
 ## Privacidade
 
-- Os perfis aparecem anônimos por padrão.
 - Nome e LinkedIn só aparecem para quem autorizar no formulário.
+- Este banco de talentos não arrecada dinheiro. Foi feito por alguém da comunidade de QA, para a comunidade de QA.
 - Para atualizar ou remover seu perfil, escreva para azevedothamirest@gmail.com.
 
 ## Contato
