@@ -430,15 +430,29 @@ function escapeRegex(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+const SEN_ORDER = ["estagio", "junior", "pleno", "senior", "lead", "especialista"];
+
+/** Ferramentas da vaga com peso: 2 nas obrigatórias, 1 no que vem depois de "desejável" ou "diferencial". */
 function analyzeVaga(text) {
   const t = normalizeText(text);
-  const has = (word) =>
-    new RegExp(`(^|[^a-z0-9+#])${escapeRegex(normalizeText(word))}($|[^a-z0-9+#])`).test(t);
+  const at = (word) => {
+    const m = new RegExp(`(^|[^a-z0-9+#])${escapeRegex(normalizeText(word))}($|[^a-z0-9+#])`).exec(t);
+    return m ? m.index : -1;
+  };
+  const desirableAt = (() => {
+    const m = /desej|diferencial|bonus|plus/.exec(t);
+    return m ? m.index : Infinity;
+  })();
 
-  const tools = new Set();
-  people.forEach((p) => toolValues(p).forEach((v) => { if (has(v)) tools.add(keyOf(v)); }));
+  const tools = new Map();
+  people.forEach((p) =>
+    toolValues(p).forEach((v) => {
+      const i = at(v);
+      if (i >= 0 && !tools.has(keyOf(v))) tools.set(keyOf(v), i < desirableAt ? 2 : 1);
+    })
+  );
 
-  const sen = [...new Set(people.map((p) => p.sen).filter(Boolean))].find((s) => has(s)) || "";
+  const sen = [...new Set(people.map((p) => p.sen).filter(Boolean))].find((s) => at(s) >= 0) || "";
   const modLabels = { remoto: "Remoto", hibrido: "Híbrido", presencial: "Presencial" };
   const mods = Object.keys(modLabels).filter((k) => t.includes(k));
 
@@ -446,13 +460,20 @@ function analyzeVaga(text) {
 }
 
 /** Pontos de aderência à vaga: ferramenta (1 cada), senioridade (2) e modalidade (1). */
+/** Pontos de aderência: ferramentas (2 obrigatória, 1 desejável), senioridade (2 igual, 1 vizinha) e modalidade (1). */
 function vagaScore(p) {
   if (!vaga) return 0;
-  const toolHits = toolValues(p).filter((v) => vaga.tools.has(keyOf(v))).length;
-  const senHit = vaga.sen && p.sen === vaga.sen ? 2 : 0;
+  const toolPts = toolValues(p).reduce((n, v) => n + (vaga.tools.get(keyOf(v)) || 0), 0);
+  let senPts = 0;
+  if (vaga.sen) {
+    const i = SEN_ORDER.indexOf(normalizeText(p.sen || ""));
+    const j = SEN_ORDER.indexOf(normalizeText(vaga.sen));
+    if (i >= 0 && j >= 0) senPts = Math.max(0, 2 - Math.abs(i - j));
+    else if (p.sen === vaga.sen) senPts = 2;
+  }
   const modText = normalizeText(p.mod || "");
   const modHit = vaga.mods.some((k) => modText.includes(k)) ? 1 : 0;
-  return toolHits + senHit + modHit;
+  return toolPts + senPts + modHit;
 }
 
 /** Ferramentas da pessoa que aparecem na vaga. */
