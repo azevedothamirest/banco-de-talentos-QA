@@ -372,12 +372,17 @@ h1 span {
 
 .tags {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 6px;
   margin: 10px 0 12px;
+  min-width: 0;
 }
 
 .tag {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   padding: 5px 10px;
   border-radius: var(--radius-pill);
   background: rgba(167, 139, 250, 0.14);

@@ -604,7 +604,11 @@ function renderCard(person) {
   const tags = el("div", "tags");
   [person.mod, regimeLabel(person), person.disp]
     .filter(Boolean)
-    .forEach((t) => tags.appendChild(el("span", "tag", t)));
+    .forEach((t) => {
+      const tag = el("span", "tag", t);
+      tag.title = t;
+      tags.appendChild(tag);
+    });
   card.appendChild(tags);
 
   if (vaga) {
