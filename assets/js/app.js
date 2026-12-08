@@ -15,7 +15,7 @@ const CONFIG = {
   // Tempo mínimo da tela de carregamento, em milissegundos.
   minLoaderMs: 3000,
   // Perfis por página.
-  perPage: 10,
+  perPage: 9,
 };
 
 // Dados de exemplo, usados só se a planilha não carregar.
