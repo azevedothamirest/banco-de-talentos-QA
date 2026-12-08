@@ -455,6 +455,12 @@ function vagaScore(p) {
   return toolHits + senHit + modHit;
 }
 
+/** Ferramentas da pessoa que aparecem na vaga. */
+function vagaHits(person) {
+  if (!vaga) return [];
+  return toolValues(person).filter((v) => vaga.tools.has(keyOf(v)));
+}
+
 function runVaga() {
   const text = document.getElementById("vagaText").value.trim();
   if (!text) return;
@@ -579,6 +585,16 @@ function renderCard(person) {
     .filter(Boolean)
     .forEach((t) => tags.appendChild(el("span", "tag", t)));
   card.appendChild(tags);
+
+  if (vaga) {
+    const hits = vagaHits(person);
+    const box = el("div", "aderencia");
+    box.append(
+      el("b", null, `Aderência: ${hits.length} de ${vaga.tools.size}`),
+      el("span", null, hits.length ? hits.join(", ") : "Nenhuma ferramenta da vaga encontrada")
+    );
+    card.appendChild(box);
+  }
 
   if (anonymous) {
     const note = el("div", "anon-note");
