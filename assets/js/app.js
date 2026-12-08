@@ -98,6 +98,7 @@ function toPeople(text) {
     .filter((r) => r.some((c) => c.trim()))
     .map((r, ordem) => ({
       ordem,
+      certs: r[12] || "",
       nome: r[0] || "",
       linkedin: normalizeProfile(r[1]),
       sen: r[2] || "",
@@ -201,6 +202,12 @@ function createMultiFilter(root, label, valuesOf, groupOf = null, groupOrder = [
     options.sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
   }
 
+  /** Quantos dos valores selecionados a pessoa tem (usado em "Mais aderentes"). */
+  function score(person) {
+    if (!selected.size) return 0;
+    return valuesOf(person).filter((v) => selected.has(keyOf(v))).length;
+  }
+
   function matches(person) {
     if (!selected.size) return true;
     return valuesOf(person).some((v) => selected.has(keyOf(v)));
@@ -291,6 +298,7 @@ function createMultiFilter(root, label, valuesOf, groupOf = null, groupOrder = [
   return {
     build,
     matches,
+    score,
     refresh() { renderOptions(); updateButton(); },
     onChange(fn) { onChange = fn; },
     isActive() { return selected.size > 0; },
@@ -412,9 +420,77 @@ function orderedPeople(list) {
   return [...sorted.filter((p) => !isAnonymous(p)), ...sorted.filter(isAnonymous)];
 }
 
+/** Vaga colada pelo recrutador: ferramentas, senioridade e modalidade encontradas no texto. */
+let vaga = null;
+
+function normalizeText(s) {
+  return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+}
+
+function escapeRegex(s) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function analyzeVaga(text) {
+  const t = normalizeText(text);
+  const has = (word) =>
+    new RegExp(`(^|[^a-z0-9+#])${escapeRegex(normalizeText(word))}($|[^a-z0-9+#])`).test(t);
+
+  const tools = new Set();
+  people.forEach((p) => toolValues(p).forEach((v) => { if (has(v)) tools.add(keyOf(v)); }));
+
+  const sen = [...new Set(people.map((p) => p.sen).filter(Boolean))].find((s) => has(s)) || "";
+  const modLabels = { remoto: "Remoto", hibrido: "Híbrido", presencial: "Presencial" };
+  const mods = Object.keys(modLabels).filter((k) => t.includes(k));
+
+  return { tools, sen, mods, modLabels };
+}
+
+/** Pontos de aderência à vaga: ferramenta (1 cada), senioridade (2) e modalidade (1). */
+function vagaScore(p) {
+  if (!vaga) return 0;
+  const toolHits = toolValues(p).filter((v) => vaga.tools.has(keyOf(v))).length;
+  const senHit = vaga.sen && p.sen === vaga.sen ? 2 : 0;
+  const modText = normalizeText(p.mod || "");
+  const modHit = vaga.mods.some((k) => modText.includes(k)) ? 1 : 0;
+  return toolHits + senHit + modHit;
+}
+
+function runVaga() {
+  const text = document.getElementById("vagaText").value.trim();
+  if (!text) return;
+  vaga = analyzeVaga(text);
+  els.sort.value = "aderente";
+  const status = document.getElementById("vagaStatus");
+  const modNames = vaga.mods.map((k) => vaga.modLabels[k]).join(" / ");
+  status.hidden = false;
+  status.textContent =
+    `Vaga analisada: ${vaga.tools.size} ${plural(vaga.tools.size, "ferramenta", "ferramentas")}` +
+    (vaga.sen ? `, ${vaga.sen}` : "") +
+    (modNames ? `, ${modNames}` : "") +
+    ". Ordenado por aderência.";
+  render();
+}
+
+function clearVaga() {
+  vaga = null;
+  document.getElementById("vagaText").value = "";
+  document.getElementById("vagaStatus").hidden = true;
+  els.sort.value = "primeiro";
+  render();
+}
+
 /** Ordem da vitrine: primeiro cadastro (planilha), último cadastro ou A–Z. */
 function comparePeople(mode) {
   if (mode === "az") return (a, b) => a.nome.localeCompare(b.nome, "pt-BR", { sensitivity: "base" });
+  if (mode === "aderente") {
+    const term = els.search.value.trim().toLowerCase();
+    const scoreOf = (p) =>
+      Object.values(filters).reduce((n, f) => n + f.score(p), 0) +
+      (term && Object.values(p).join(" ").toLowerCase().includes(term) ? 1 : 0) +
+      vagaScore(p);
+    return (a, b) => scoreOf(b) - scoreOf(a) || a.ordem - b.ordem;
+  }
   if (mode === "ultimo") return (a, b) => b.ordem - a.ordem;
   return (a, b) => a.ordem - b.ordem;
 }
@@ -446,6 +522,26 @@ function avatarNode(person, anonymous) {
   return node;
 }
 
+/** Lista de candidatos selecionados para copiar. */
+const shortlist = new Map();
+
+function updateShortlist() {
+  const bar = document.getElementById("shortlist");
+  const n = shortlist.size;
+  bar.hidden = n === 0;
+  document.getElementById("shortCount").textContent = `${n} ${plural(n, "selecionado", "selecionados")}`;
+}
+
+function copyShortlist() {
+  const text = [...shortlist.values()]
+    .map((p) => `${p.nome} - ${p.linkedin || "sem LinkedIn"}`)
+    .join("\n");
+  navigator.clipboard.writeText(text).then(() => {
+    document.getElementById("shortCopy").textContent = "Copiado!";
+    setTimeout(() => (document.getElementById("shortCopy").textContent = "Copiar lista"), 1500);
+  });
+}
+
 function renderCard(person) {
   const anonymous = isAnonymous(person);
   const card = el("article", anonymous ? "card anon-card" : "card");
@@ -462,6 +558,22 @@ function renderCard(person) {
   );
   top.appendChild(who);
   card.appendChild(top);
+
+  if (!anonymous) {
+    const key = person.linkedin || person.nome;
+    const pick = el("label", "pick");
+    pick.title = "Adicionar à lista de candidatos";
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.checked = shortlist.has(key);
+    box.addEventListener("change", () => {
+      if (box.checked) shortlist.set(key, person);
+      else shortlist.delete(key);
+      updateShortlist();
+    });
+    pick.append(box, el("span", null, "Selecionar"));
+    card.appendChild(pick);
+  }
 
   const tags = el("div", "tags");
   [person.mod, regimeLabel(person), person.disp]
@@ -489,6 +601,7 @@ function renderCard(person) {
   addRow("Ferramentas", person.ferr);
   addRow("Inglês", person.ing);
   addRow("Espanhol", person.esp);
+  addRow("Certificações", person.certs);
 
   // Rodapé do card: botão na mesma altura em todos os cards.
   const actions = el("div", "actions");
@@ -654,6 +767,14 @@ function setup(all, isDemo) {
   els.modality.addEventListener("change", render);
   els.profile.addEventListener("change", render);
   els.sort.addEventListener("change", render);
+  document.getElementById("shortCopy").addEventListener("click", copyShortlist);
+  document.getElementById("vagaRun").addEventListener("click", runVaga);
+  document.getElementById("vagaClear").addEventListener("click", clearVaga);
+  document.getElementById("shortClear").addEventListener("click", () => {
+    shortlist.clear();
+    updateShortlist();
+    render();
+  });
 
   els.anonCounter.addEventListener("click", openModal);
   els.modalClose.addEventListener("click", closeModal);

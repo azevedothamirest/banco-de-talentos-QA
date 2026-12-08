@@ -769,3 +769,101 @@ body::before {
   pointer-events: none;
   background-image: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.09'/%3E%3C/svg%3E");
 }
+
+/* Lista de candidatos: seleção no card e barra fixa */
+.card { position: relative; }
+
+.pick {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.pick input { accent-color: var(--green); }
+
+.shortlist {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px 10px 18px;
+  border-radius: var(--radius-pill);
+  background: var(--card);
+  border: 1px solid rgba(167, 139, 250, 0.45);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  font-size: var(--fs-sm);
+}
+
+.shortlist[hidden] { display: none; }
+
+.shortlist button {
+  padding: 8px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.shortlist #shortCopy {
+  border: 0;
+  background: var(--gradient);
+  color: #050505;
+  font-weight: 800;
+}
+
+/* Campo para colar a vaga */
+.vaga {
+  margin: 24px 0 0;
+  padding: 18px 20px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--card);
+}
+.vaga h2 {
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.vaga textarea {
+  width: 100%;
+  min-height: 96px;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  resize: vertical;
+}
+.vaga textarea:focus { outline: none; border-color: var(--violet); }
+.vaga-actions { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+.vaga-actions button {
+  padding: 10px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+.vaga-actions #vagaRun {
+  border: 0;
+  background: var(--gradient);
+  color: #050505;
+  font-weight: 800;
+}
+.vaga-status { margin: 10px 0 0; color: var(--soft); font-size: var(--fs-sm); }

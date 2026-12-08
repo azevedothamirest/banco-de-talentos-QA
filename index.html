@@ -41,8 +41,18 @@
       </p>
     </header>
 
-    <section class="filters" aria-label="Filtros">
-      <input id="search" type="search" placeholder="Buscar por nome, tipo de teste, ferramenta..." hidden>
+    <section class="vaga" aria-labelledby="vagaTitle">
+    <h2 id="vagaTitle">Tem uma vaga? Cole a descrição aqui</h2>
+    <textarea id="vagaText" rows="4" placeholder="Cole o texto da vaga: ferramentas, senioridade, modalidade..."></textarea>
+    <div class="vaga-actions">
+      <button type="button" id="vagaRun">Ordenar por aderência</button>
+      <button type="button" id="vagaClear">Limpar</button>
+    </div>
+    <p class="vaga-status" id="vagaStatus" hidden></p>
+  </section>
+
+  <section class="filters" aria-label="Filtros">
+      <input id="search" type="search" placeholder="Buscar por nome, tipo de teste, ferramenta...">
 
       <select id="filterSeniority" aria-label="Senioridade"></select>
       <select id="filterModality" aria-label="Modalidade"></select>
@@ -51,6 +61,7 @@
         <option value="primeiro">Ordem: primeiro cadastro</option>
         <option value="ultimo">Ordem: último cadastro</option>
         <option value="az">Ordem: A–Z</option>
+        <option value="aderente">Mais aderentes</option>
       </select>
 
       <select id="filterProfile" aria-label="Perfil">
@@ -97,6 +108,11 @@
     <section class="grid" id="grid" aria-live="polite"></section>
     <nav class="pager" id="pager" aria-label="Paginação" hidden></nav>
 
+    <div class="shortlist" id="shortlist" hidden>
+      <span id="shortCount"></span>
+      <button type="button" id="shortCopy">Copiar lista</button>
+      <button type="button" id="shortClear">Limpar</button>
+    </div>
     <footer>
       Participação voluntária. Ninguém deve cobrar nada para entrar no banco de talentos.
       Para atualizar ou remover seu perfil, escreva para
