@@ -700,3 +700,20 @@ footer a {
     z-index: 30;
   }
 }
+
+.made-by {
+  margin-top: 12px;
+  color: var(--muted);
+}
+.made-by a {
+  color: var(--violet);
+  text-decoration: none;
+}
+.made-by a:hover {
+  text-decoration: underline;
+}
+.copyright {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+}
