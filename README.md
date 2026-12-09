@@ -8,6 +8,7 @@
 
 [![Ver o banco de talentos](https://img.shields.io/badge/Ver%20o%20banco%20de%20talentos-A78BFA?style=for-the-badge&logo=githubpages&logoColor=white&labelColor=1C1C1C)](https://azevedothamirest.github.io/banco-de-talentos-QA/)
 [![Quero participar](https://img.shields.io/badge/Quero%20participar-3DF5A7?style=for-the-badge&logo=googleforms&logoColor=1C1C1C&labelColor=1C1C1C)](https://docs.google.com/forms/d/e/1FAIpQLSdra2ouS61MWCwPGPlibB6p8Cu6A2oYqb0AqBJuRSpGdxfEKQ/viewform)
+[![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-yellow?style=for-the-badge&labelColor=1C1C1C)](LICENSE)
 
 [Para quem busca vaga](#-para-quem-busca-vaga) ·
 [Para quem recruta](#-para-quem-recruta) ·
@@ -68,5 +69,9 @@ npx serve .
 ## 💜 Feito por
 
 [Thamires Azevedo](https://azevedothamirest.github.io) · [@qa.thami](https://www.instagram.com/qa.thami/) · [LinkedIn](https://www.linkedin.com/in/qathamiresazevedo)
+
+## 📄 Licença
+
+[MIT](LICENSE): use, copie e adapte à vontade.
 
 <div align="center"><sub>Se este projeto ajudou você a encontrar (ou contratar) alguém, conta pra mim! 🍀</sub></div>
